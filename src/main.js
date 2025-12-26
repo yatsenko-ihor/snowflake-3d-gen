@@ -199,12 +199,16 @@ function generatePolygonsForCustom(params) {
               const a = parts2[0]
               const l = parts2[1]
               const d = parts2[2]
+              const t = parts2[3]
               return {
                   angleRad: ((parseFloat(a) || 35) * Math.PI) / 180,
                   lengthRatio: parseFloat(l) || 0.35,
                   distRatio: Number.isFinite(parseFloat(d))
                       ? parseFloat(d)
                       : NaN,
+                  thicknessRatio: Number.isFinite(parseFloat(t))
+                      ? parseFloat(t)
+                      : 1,
               }
           })
         : [
@@ -251,8 +255,11 @@ function generatePolygonsForCustom(params) {
             const ra = baseAngle + def.angleRad
             const rx = sx + blen * Math.cos(ra),
                 ry = sy + blen * Math.sin(ra)
-            polygons.push(segmentPolygon(sx, sy, lx, ly, params.thickness))
-            polygons.push(segmentPolygon(sx, sy, rx, ry, params.thickness))
+            const bw =
+                params.thickness *
+                (Number.isFinite(def.thicknessRatio) ? def.thicknessRatio : 1)
+            polygons.push(segmentPolygon(sx, sy, lx, ly, bw))
+            polygons.push(segmentPolygon(sx, sy, rx, ry, bw))
         }
         // add loop polygon for preview on topIndex
         if (params.loopEnabled && r === topIndex) {

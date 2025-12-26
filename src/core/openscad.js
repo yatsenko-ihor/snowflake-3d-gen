@@ -37,7 +37,10 @@ export function generateSCADForCustom(params) {
         const ey = p.length * Math.sin(baseAngle)
 
         // main stem polygon (as rectangle)
-        polygons.push(segmentPolygon(0, 0, ex, ey, p.thickness))
+        polygons.push({
+            poly: segmentPolygon(0, 0, ex, ey, p.thickness),
+            w: p.thickness,
+        })
 
         const count = Math.max(1, p.branchCount)
         for (let i = 0; i < count; i++) {
@@ -51,12 +54,15 @@ export function generateSCADForCustom(params) {
             const la = baseAngle - def.angleRad
             const lx = sx + blen * Math.cos(la)
             const ly = sy + blen * Math.sin(la)
-            polygons.push(segmentPolygon(sx, sy, lx, ly, p.thickness))
+            const bw =
+                p.thickness *
+                (Number.isFinite(def.thicknessRatio) ? def.thicknessRatio : 1)
+            polygons.push({ poly: segmentPolygon(sx, sy, lx, ly, bw), w: bw })
 
             const ra = baseAngle + def.angleRad
             const rx = sx + blen * Math.cos(ra)
             const ry = sy + blen * Math.sin(ra)
-            polygons.push(segmentPolygon(sx, sy, rx, ry, p.thickness))
+            polygons.push({ poly: segmentPolygon(sx, sy, rx, ry, bw), w: bw })
         }
     }
 
@@ -107,15 +113,15 @@ export function generateSCADForCustom(params) {
 
     // add all segments from computed polygons (we computed them earlier)
     // but rather than using polygon points, recreate segments using same math as canvas
-    for (const poly of polygons) {
-        // if poly has 4 points like a segment rectangle produced by segmentPolygon,
-        // reconstruct the segment endpoints approximately as midpoint of first and second
+    for (const entry of polygons) {
+        const poly = entry.poly
+        const w = entry.w
         if (poly.length >= 2) {
             const x1 = poly[0][0]
             const y1 = poly[0][1]
             const x2 = poly[1][0]
             const y2 = poly[1][1]
-            addSegment(x1, y1, x2, y2, p.thickness)
+            addSegment(x1, y1, x2, y2, w)
         }
     }
 
@@ -137,7 +143,14 @@ export function generateSCADForCustom(params) {
 
 function parseBranchSpec(spec, count) {
     if (!spec || typeof spec !== 'string') {
-        return [{ angleRad: (35 * Math.PI) / 180, lengthRatio: 0.35 }]
+        return [
+            {
+                angleRad: (35 * Math.PI) / 180,
+                lengthRatio: 0.35,
+                distRatio: NaN,
+                thicknessRatio: 1,
+            },
+        ]
     }
 
     const parts = spec
@@ -149,15 +162,18 @@ function parseBranchSpec(spec, count) {
         const a = parts2[0]
         const l = parts2[1]
         const d = parts2[2]
+        const t = parts2[3]
         const angle = parseFloat(a)
         const len = parseFloat(l)
         const dist = parseFloat(d)
+        const thin = parseFloat(t)
         return {
             angleRad: Number.isFinite(angle)
                 ? (angle * Math.PI) / 180
                 : (35 * Math.PI) / 180,
             lengthRatio: Number.isFinite(len) ? len : 0.35,
             distRatio: Number.isFinite(dist) ? dist : NaN,
+            thicknessRatio: Number.isFinite(thin) ? thin : 1,
         }
     })
 
@@ -167,6 +183,7 @@ function parseBranchSpec(spec, count) {
                 angleRad: (35 * Math.PI) / 180,
                 lengthRatio: 0.35,
                 distRatio: NaN,
+                thicknessRatio: 1,
             },
         ]
     return defs

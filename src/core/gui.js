@@ -97,7 +97,12 @@ export function buildGUI(engine, methods) {
             // default repeated spec
             const res = []
             for (let i = 0; i < count; i++)
-                res.push({ angleDeg: 35, lengthRatio: 0.35, distRatio: NaN })
+                res.push({
+                    angleDeg: 35,
+                    lengthRatio: 0.35,
+                    distRatio: NaN,
+                    thicknessRatio: 1,
+                })
             return res
         }
         const parts = spec
@@ -109,13 +114,16 @@ export function buildGUI(engine, methods) {
             const a = parts2[0]
             const l = parts2[1]
             const d = parts2[2]
+            const t = parts2[3]
             const angle = parseFloat(a)
             const len = parseFloat(l)
             const dist = parseFloat(d)
+            const thin = parseFloat(t)
             return {
                 angleDeg: Number.isFinite(angle) ? angle : 35,
                 lengthRatio: Number.isFinite(len) ? len : 0.35,
                 distRatio: Number.isFinite(dist) ? dist : NaN,
+                thicknessRatio: Number.isFinite(thin) ? thin : 1,
             }
         })
         if (defs.length === 0)
@@ -123,6 +131,7 @@ export function buildGUI(engine, methods) {
                 angleDeg: 35,
                 lengthRatio: 0.35,
                 distRatio: NaN,
+                thicknessRatio: 1,
             }))
         return defs
     }
