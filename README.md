@@ -68,8 +68,21 @@ Reaction–Diffusion (Gray–Scott, 2D)
 
 Обирай метод у GUI
 
+---
 
----- 
 custom
 
 35:0.35,40:0.3,25:0.25 — перша гілка 35° довжина 35% від стема, друга 40° довжина 30% і т.д.
+
+---
+
+Notes and usage
+
+Parametric mode: enter two JS expressions separated by a comma, e.g. "tblen, Math.sin(t10)*10". Available variables: t (0..1), L (overall p.length), blen (branch nominal length).
+y=f(x) mode: enter a JS expression using x, e.g. "Math.sin(x*5)\*3". x ranges from 0..blen. Functions like Math.sin, Math.cos allowed.
+
+
+Приклад корисного виразу:
+
+y = Math.sin(x*0.2)*10 — хвилеподібна гілка
+y = (x/blen)*(x/blen)*blen*0.2 — згин зі шкалою, прив’язаний до довжини

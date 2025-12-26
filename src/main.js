@@ -252,17 +252,118 @@ function generatePolygonsForCustom(params) {
             const sx = ex * t,
                 sy = ey * t
             const blen = params.length * def.lengthRatio
-            const la = baseAngle - def.angleRad
-            const lx = sx + blen * Math.cos(la),
-                ly = sy + blen * Math.sin(la)
-            const ra = baseAngle + def.angleRad
-            const rx = sx + blen * Math.cos(ra),
-                ry = sy + blen * Math.sin(ra)
             const bw =
                 params.thickness *
                 (Number.isFinite(def.thicknessRatio) ? def.thicknessRatio : 1)
-            polygons.push(segmentPolygon(sx, sy, lx, ly, bw))
-            polygons.push(segmentPolygon(sx, sy, rx, ry, bw))
+
+            const mode = (params.branchModes && params.branchModes[i]) || 'line'
+            const formula =
+                (params.branchFormulas && params.branchFormulas[i]) || ''
+
+            if (mode === 'line' || !formula) {
+                const la = baseAngle - def.angleRad
+                const lx = sx + blen * Math.cos(la),
+                    ly = sy + blen * Math.sin(la)
+                const ra = baseAngle + def.angleRad
+                const rx = sx + blen * Math.cos(ra),
+                    ry = sy + blen * Math.sin(ra)
+                polygons.push(segmentPolygon(sx, sy, lx, ly, bw))
+                polygons.push(segmentPolygon(sx, sy, rx, ry, bw))
+            } else {
+                // sample formula
+                const samples = 24
+                try {
+                    if (mode === 'param') {
+                        const f = new Function(
+                            't',
+                            'L',
+                            'blen',
+                            `return [${formula}]`
+                        )
+                        for (let s = 0; s < samples; s++) {
+                            const t0 = s / samples
+                            const t1 = (s + 1) / samples
+                            const [x0, y0] = f(t0, params.length, blen)
+                            const [x1, y1] = f(t1, params.length, blen)
+                            const la = baseAngle - def.angleRad
+                            const p0x =
+                                sx + x0 * Math.cos(la) - y0 * Math.sin(la)
+                            const p0y =
+                                sy + x0 * Math.sin(la) + y0 * Math.cos(la)
+                            const p1x =
+                                sx + x1 * Math.cos(la) - y1 * Math.sin(la)
+                            const p1y =
+                                sy + x1 * Math.sin(la) + y1 * Math.cos(la)
+                            polygons.push(
+                                segmentPolygon(p0x, p0y, p1x, p1y, bw)
+                            )
+                            // mirrored
+                            const ra = baseAngle + def.angleRad
+                            const q0x =
+                                sx + x0 * Math.cos(ra) - y0 * Math.sin(ra)
+                            const q0y =
+                                sy + x0 * Math.sin(ra) + y0 * Math.cos(ra)
+                            const q1x =
+                                sx + x1 * Math.cos(ra) - y1 * Math.sin(ra)
+                            const q1y =
+                                sy + x1 * Math.sin(ra) + y1 * Math.cos(ra)
+                            polygons.push(
+                                segmentPolygon(q0x, q0y, q1x, q1y, bw)
+                            )
+                        }
+                    } else if (mode === 'y=f(x)') {
+                        const g = new Function(
+                            'x',
+                            'L',
+                            'blen',
+                            `return (${formula})`
+                        )
+                        for (let s = 0; s < samples; s++) {
+                            const t0 = s / samples
+                            const t1 = (s + 1) / samples
+                            const x0 = t0 * blen
+                            const x1 = t1 * blen
+                            const y0 = g(x0, params.length, blen)
+                            const y1 = g(x1, params.length, blen)
+                            const la = baseAngle - def.angleRad
+                            const p0x =
+                                sx + x0 * Math.cos(la) - y0 * Math.sin(la)
+                            const p0y =
+                                sy + x0 * Math.sin(la) + y0 * Math.cos(la)
+                            const p1x =
+                                sx + x1 * Math.cos(la) - y1 * Math.sin(la)
+                            const p1y =
+                                sy + x1 * Math.sin(la) + y1 * Math.cos(la)
+                            polygons.push(
+                                segmentPolygon(p0x, p0y, p1x, p1y, bw)
+                            )
+                            // mirrored
+                            const ra = baseAngle + def.angleRad
+                            const q0x =
+                                sx + x0 * Math.cos(ra) - y0 * Math.sin(ra)
+                            const q0y =
+                                sy + x0 * Math.sin(ra) + y0 * Math.cos(ra)
+                            const q1x =
+                                sx + x1 * Math.cos(ra) - y1 * Math.sin(ra)
+                            const q1y =
+                                sy + x1 * Math.sin(ra) + y1 * Math.cos(ra)
+                            polygons.push(
+                                segmentPolygon(q0x, q0y, q1x, q1y, bw)
+                            )
+                        }
+                    }
+                } catch (e) {
+                    // fallback: straight lines
+                    const la = baseAngle - def.angleRad
+                    const lx = sx + blen * Math.cos(la),
+                        ly = sy + blen * Math.sin(la)
+                    const ra = baseAngle + def.angleRad
+                    const rx = sx + blen * Math.cos(ra),
+                        ry = sy + blen * Math.sin(ra)
+                    polygons.push(segmentPolygon(sx, sy, lx, ly, bw))
+                    polygons.push(segmentPolygon(sx, sy, rx, ry, bw))
+                }
+            }
         }
         // add loop polygon for preview on topIndex
         if (params.loopEnabled && r === topIndex) {

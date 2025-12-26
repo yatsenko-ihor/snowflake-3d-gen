@@ -51,19 +51,130 @@ export function generateSCADForCustom(params) {
             const sx = ex * t
             const sy = ey * t
             const blen = p.length * def.lengthRatio
-
-            const la = baseAngle - def.angleRad
-            const lx = sx + blen * Math.cos(la)
-            const ly = sy + blen * Math.sin(la)
             const bw =
                 p.thickness *
                 (Number.isFinite(def.thicknessRatio) ? def.thicknessRatio : 1)
-            polygons.push({ poly: segmentPolygon(sx, sy, lx, ly, bw), w: bw })
 
-            const ra = baseAngle + def.angleRad
-            const rx = sx + blen * Math.cos(ra)
-            const ry = sy + blen * Math.sin(ra)
-            polygons.push({ poly: segmentPolygon(sx, sy, rx, ry, bw), w: bw })
+            const mode = (p.branchModes && p.branchModes[i]) || 'line'
+            const formula = (p.branchFormulas && p.branchFormulas[i]) || ''
+
+            if (mode === 'line' || !formula) {
+                const la = baseAngle - def.angleRad
+                const lx = sx + blen * Math.cos(la)
+                const ly = sy + blen * Math.sin(la)
+                polygons.push({
+                    poly: segmentPolygon(sx, sy, lx, ly, bw),
+                    w: bw,
+                })
+
+                const ra = baseAngle + def.angleRad
+                const rx = sx + blen * Math.cos(ra)
+                const ry = sy + blen * Math.sin(ra)
+                polygons.push({
+                    poly: segmentPolygon(sx, sy, rx, ry, bw),
+                    w: bw,
+                })
+            } else {
+                const samples = 24
+                try {
+                    if (mode === 'param') {
+                        const f = new Function(
+                            't',
+                            'L',
+                            'blen',
+                            `return [${formula}]`
+                        )
+                        for (let s = 0; s < samples; s++) {
+                            const t0 = s / samples
+                            const t1 = (s + 1) / samples
+                            const [x0, y0] = f(t0, p.length, blen)
+                            const [x1, y1] = f(t1, p.length, blen)
+                            const la = baseAngle - def.angleRad
+                            const p0x =
+                                sx + x0 * Math.cos(la) - y0 * Math.sin(la)
+                            const p0y =
+                                sy + x0 * Math.sin(la) + y0 * Math.cos(la)
+                            const p1x =
+                                sx + x1 * Math.cos(la) - y1 * Math.sin(la)
+                            const p1y =
+                                sy + x1 * Math.sin(la) + y1 * Math.cos(la)
+                            polygons.push({
+                                poly: segmentPolygon(p0x, p0y, p1x, p1y, bw),
+                                w: bw,
+                            })
+                            const ra = baseAngle + def.angleRad
+                            const q0x =
+                                sx + x0 * Math.cos(ra) - y0 * Math.sin(ra)
+                            const q0y =
+                                sy + x0 * Math.sin(ra) + y0 * Math.cos(ra)
+                            const q1x =
+                                sx + x1 * Math.cos(ra) - y1 * Math.sin(ra)
+                            const q1y =
+                                sy + x1 * Math.sin(ra) + y1 * Math.cos(ra)
+                            polygons.push({
+                                poly: segmentPolygon(q0x, q0y, q1x, q1y, bw),
+                                w: bw,
+                            })
+                        }
+                    } else if (mode === 'y=f(x)') {
+                        const g = new Function(
+                            'x',
+                            'L',
+                            'blen',
+                            `return (${formula})`
+                        )
+                        for (let s = 0; s < samples; s++) {
+                            const t0 = s / samples
+                            const t1 = (s + 1) / samples
+                            const x0 = t0 * blen
+                            const x1 = t1 * blen
+                            const y0 = g(x0, p.length, blen)
+                            const y1 = g(x1, p.length, blen)
+                            const la = baseAngle - def.angleRad
+                            const p0x =
+                                sx + x0 * Math.cos(la) - y0 * Math.sin(la)
+                            const p0y =
+                                sy + x0 * Math.sin(la) + y0 * Math.cos(la)
+                            const p1x =
+                                sx + x1 * Math.cos(la) - y1 * Math.sin(la)
+                            const p1y =
+                                sy + x1 * Math.sin(la) + y1 * Math.cos(la)
+                            polygons.push({
+                                poly: segmentPolygon(p0x, p0y, p1x, p1y, bw),
+                                w: bw,
+                            })
+                            const ra = baseAngle + def.angleRad
+                            const q0x =
+                                sx + x0 * Math.cos(ra) - y0 * Math.sin(ra)
+                            const q0y =
+                                sy + x0 * Math.sin(ra) + y0 * Math.cos(ra)
+                            const q1x =
+                                sx + x1 * Math.cos(ra) - y1 * Math.sin(ra)
+                            const q1y =
+                                sy + x1 * Math.sin(ra) + y1 * Math.cos(ra)
+                            polygons.push({
+                                poly: segmentPolygon(q0x, q0y, q1x, q1y, bw),
+                                w: bw,
+                            })
+                        }
+                    }
+                } catch (e) {
+                    const la = baseAngle - def.angleRad
+                    const lx = sx + blen * Math.cos(la)
+                    const ly = sy + blen * Math.sin(la)
+                    polygons.push({
+                        poly: segmentPolygon(sx, sy, lx, ly, bw),
+                        w: bw,
+                    })
+                    const ra = baseAngle + def.angleRad
+                    const rx = sx + blen * Math.cos(ra)
+                    const ry = sy + blen * Math.sin(ra)
+                    polygons.push({
+                        poly: segmentPolygon(sx, sy, rx, ry, bw),
+                        w: bw,
+                    })
+                }
+            }
         }
     }
 

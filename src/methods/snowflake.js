@@ -70,13 +70,42 @@ export default {
             ctx.moveTo(0, 0)
             ctx.lineTo(ex, ey)
             ctx.stroke()
-            // draw loop on topIndex arm
             if (p.loopEnabled && r === topIndex) {
                 const cx = ex + p.loopOffset * Math.cos(baseAngle)
                 const cy = ey + p.loopOffset * Math.sin(baseAngle)
+
+                // compute max segment width (consider stem and branch thickness multipliers)
+                const maxBranchRatio = branchDefs.reduce(
+                    (m, d) =>
+                        Math.max(
+                            m,
+                            Number.isFinite(d.thicknessRatio)
+                                ? d.thicknessRatio
+                                : 1
+                        ),
+                    1
+                )
+                const stemRatio = Number.isFinite(p.stemThickness)
+                    ? p.stemThickness
+                    : 1
+                const maxSegWidth =
+                    p.thickness * Math.max(stemRatio, maxBranchRatio)
+
+                const outerR = p.loopRadius
+                const innerR = Math.max(0.5, outerR - maxSegWidth / 2 - 0.5)
+
+                // draw outer filled circle, then punch hole using composite operation
+                ctx.save()
+                ctx.fillStyle = p.color
                 ctx.beginPath()
-                ctx.arc(cx, cy, p.loopRadius, 0, Math.PI * 2)
-                ctx.stroke()
+                ctx.arc(cx, cy, outerR, 0, Math.PI * 2)
+                ctx.fill()
+
+                ctx.globalCompositeOperation = 'destination-out'
+                ctx.beginPath()
+                ctx.arc(cx, cy, innerR, 0, Math.PI * 2)
+                ctx.fill()
+                ctx.restore()
             }
             // place branches along the stem; allow per-branch distance if provided
             const count = Math.max(1, p.branchCount)
@@ -93,30 +122,140 @@ export default {
                 const blen = p.length * def.lengthRatio
 
                 // left branch
-                const la = baseAngle - def.angleRad
-                const lx = sx + blen * Math.cos(la)
-                const ly = sy + blen * Math.sin(la)
+                const mode = (p.branchModes && p.branchModes[i]) || 'line'
+                const formula = (p.branchFormulas && p.branchFormulas[i]) || ''
 
                 // branch-specific thickness multiplier (fallback 1)
                 const branchThin = Number.isFinite(def.thicknessRatio)
                     ? def.thicknessRatio
                     : 1
-
                 ctx.lineWidth = p.thickness * branchThin
-                ctx.beginPath()
-                ctx.moveTo(sx, sy)
-                ctx.lineTo(lx, ly)
-                ctx.stroke()
 
-                // mirrored right branch
-                const ra = baseAngle + def.angleRad
-                const rx = sx + blen * Math.cos(ra)
-                const ry = sy + blen * Math.sin(ra)
+                if (mode === 'line' || !formula) {
+                    // straight branch
+                    const la = baseAngle - def.angleRad
+                    const lx = sx + blen * Math.cos(la)
+                    const ly = sy + blen * Math.sin(la)
 
-                ctx.beginPath()
-                ctx.moveTo(sx, sy)
-                ctx.lineTo(rx, ry)
-                ctx.stroke()
+                    ctx.beginPath()
+                    ctx.moveTo(sx, sy)
+                    ctx.lineTo(lx, ly)
+                    ctx.stroke()
+
+                    // mirrored right branch
+                    const ra = baseAngle + def.angleRad
+                    const rx = sx + blen * Math.cos(ra)
+                    const ry = sy + blen * Math.sin(ra)
+
+                    ctx.beginPath()
+                    ctx.moveTo(sx, sy)
+                    ctx.lineTo(rx, ry)
+                    ctx.stroke()
+                } else {
+                    // parametric or y=f(x) formula
+                    // sample points along t in [0,1]
+                    const samples = 24
+                    const ptsLeft = []
+                    const ptsRight = []
+                    try {
+                        if (mode === 'param') {
+                            // expect formula like "exprX,exprY" in terms of t, blen, L
+                            const f = new Function(
+                                't',
+                                'L',
+                                'blen',
+                                `return [${formula}]`
+                            )
+                            for (let s = 0; s <= samples; s++) {
+                                const t = s / samples
+                                const [lxRel, lyRel] = f(t, p.length, blen)
+                                // rotate by la and translate
+                                const la = baseAngle - def.angleRad
+                                const x =
+                                    sx +
+                                    lxRel * Math.cos(la) -
+                                    lyRel * Math.sin(la)
+                                const y =
+                                    sy +
+                                    lxRel * Math.sin(la) +
+                                    lyRel * Math.cos(la)
+                                ptsLeft.push([x, y])
+                                // mirrored
+                                const ra = baseAngle + def.angleRad
+                                const x2 =
+                                    sx +
+                                    lxRel * Math.cos(ra) -
+                                    lyRel * Math.sin(ra)
+                                const y2 =
+                                    sy +
+                                    lxRel * Math.sin(ra) +
+                                    lyRel * Math.cos(ra)
+                                ptsRight.push([x2, y2])
+                            }
+                        } else if (mode === 'y=f(x)') {
+                            // formula is expression in x; x runs from 0..blen
+                            const g = new Function(
+                                'x',
+                                'L',
+                                'blen',
+                                `return (${formula})`
+                            )
+                            for (let s = 0; s <= samples; s++) {
+                                const t = s / samples
+                                const xLocal = t * blen
+                                const yLocal = g(xLocal, p.length, blen)
+                                const la = baseAngle - def.angleRad
+                                const x =
+                                    sx +
+                                    xLocal * Math.cos(la) -
+                                    yLocal * Math.sin(la)
+                                const y =
+                                    sy +
+                                    xLocal * Math.sin(la) +
+                                    yLocal * Math.cos(la)
+                                ptsLeft.push([x, y])
+                                const ra = baseAngle + def.angleRad
+                                const x2 =
+                                    sx +
+                                    xLocal * Math.cos(ra) -
+                                    yLocal * Math.sin(ra)
+                                const y2 =
+                                    sy +
+                                    xLocal * Math.sin(ra) +
+                                    yLocal * Math.cos(ra)
+                                ptsRight.push([x2, y2])
+                            }
+                        }
+                    } catch (e) {
+                        // fallback to straight line if formula fails
+                        const la = baseAngle - def.angleRad
+                        const lx = sx + blen * Math.cos(la)
+                        const ly = sy + blen * Math.sin(la)
+                        ptsLeft.push([sx, sy])
+                        ptsLeft.push([lx, ly])
+                        const ra = baseAngle + def.angleRad
+                        const rx = sx + blen * Math.cos(ra)
+                        const ry = sy + blen * Math.sin(ra)
+                        ptsRight.push([sx, sy])
+                        ptsRight.push([rx, ry])
+                    }
+
+                    // draw sampled polylines
+                    if (ptsLeft.length) {
+                        ctx.beginPath()
+                        ctx.moveTo(ptsLeft[0][0], ptsLeft[0][1])
+                        for (let k = 1; k < ptsLeft.length; k++)
+                            ctx.lineTo(ptsLeft[k][0], ptsLeft[k][1])
+                        ctx.stroke()
+                    }
+                    if (ptsRight.length) {
+                        ctx.beginPath()
+                        ctx.moveTo(ptsRight[0][0], ptsRight[0][1])
+                        for (let k = 1; k < ptsRight.length; k++)
+                            ctx.lineTo(ptsRight[k][0], ptsRight[k][1])
+                        ctx.stroke()
+                    }
+                }
 
                 // restore main thickness for next stem/loop
                 ctx.lineWidth = mainStemWidth

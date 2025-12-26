@@ -39,6 +39,11 @@ export function buildGUI(engine, methods) {
 
                 for (let i = 0; i < method.params.branchCount; i++) {
                     const d = defs[i % defs.length]
+                    // ensure arrays exist on method.params
+                    method.params.branchFormulas =
+                        method.params.branchFormulas || []
+                    method.params.branchModes = method.params.branchModes || []
+
                     const obj = {
                         angle: d.angleDeg,
                         len: d.lengthRatio,
@@ -48,6 +53,8 @@ export function buildGUI(engine, methods) {
                         thickness: Number.isFinite(d.thicknessRatio)
                             ? d.thicknessRatio
                             : 1,
+                        mode: method.params.branchModes[i] || 'line',
+                        formula: method.params.branchFormulas[i] || '',
                     }
                     branchObjs.push(obj)
 
@@ -65,6 +72,9 @@ export function buildGUI(engine, methods) {
                     const thicknessCtrl = bFolder
                         .add(obj, 'thickness', 0.1, 3)
                         .name('Thickness')
+                    const modeCtrl = bFolder
+                        .add(obj, 'mode', ['line', 'param', 'y=f(x)'])
+                        .name('Mode')
 
                     function onChange() {
                         updateSpec()
@@ -75,6 +85,51 @@ export function buildGUI(engine, methods) {
                     lenCtrl.onChange(onChange)
                     distCtrl.onChange(onChange)
                     thicknessCtrl.onChange(onChange)
+                    modeCtrl.onChange(onChange)
+
+                    // add a textarea for formula input (for parametric/y=f(x) modes)
+                    try {
+                        const folderEl2 =
+                            bFolder.domElement || bFolder._ul || null
+                        if (folderEl2) {
+                            const ta = document.createElement('textarea')
+                            ta.style.width = '100%'
+                            ta.style.height = '64px'
+                            ta.style.marginTop = '6px'
+                            ta.placeholder =
+                                'parametric: expression as "exprX,exprY" using t; y=f(x): expression using x'
+                            ta.value = obj.formula || ''
+                            ta.addEventListener('input', () => {
+                                obj.formula = ta.value
+                                // persist formulas and modes to method.params
+                                method.params.branchFormulas = branchObjs.map(
+                                    (b) => b.formula || ''
+                                )
+                                method.params.branchModes = branchObjs.map(
+                                    (b) => b.mode || 'line'
+                                )
+                                engine.setMethod(method)
+                                try {
+                                    clear()
+                                } catch (e) {}
+                                try {
+                                    if (
+                                        engine &&
+                                        engine.method &&
+                                        typeof engine.method.draw === 'function'
+                                    ) {
+                                        engine.method.draw(
+                                            engine.state,
+                                            engine.ctx
+                                        )
+                                    }
+                                } catch (e) {}
+                            })
+                            folderEl2.appendChild(ta)
+                        }
+                    } catch (e) {
+                        // ignore
+                    }
 
                     // add move up/down buttons to reorder branch positions
                     try {
