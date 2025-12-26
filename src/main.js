@@ -2,10 +2,7 @@ import { ctx, clear } from './core/canvas'
 import { Engine } from './core/engine'
 import { buildGUI } from './core/gui'
 
-import polar from './methods/polar'
-import koch from './methods/koch'
-import dla from './methods/dla'
-import custom from './methods/custom'
+import custom from './methods/snowflake'
 import { generateSCADForCustom } from './core/openscad'
 
 const methods = { Polar: polar, Koch: koch, DLA: dla, Custom: custom }

@@ -1,5 +1,5 @@
 export default {
-    name: 'CustomSnowflake',
+    name: 'Snowflake',
 
     params: {
         length: 220,
