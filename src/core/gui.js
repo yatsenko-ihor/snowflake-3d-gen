@@ -28,14 +28,26 @@ export function buildGUI(engine, methods) {
 
                 function updateSpec() {
                     const spec = branchObjs
-                        .map((b) => `${b.angle}:${b.len}`)
+                        .map(
+                            (b) =>
+                                `${b.angle}:${b.len}:${b.dist}:${b.thickness}`
+                        )
                         .join(',')
                     method.params.branchSpec = spec
                 }
 
                 for (let i = 0; i < method.params.branchCount; i++) {
                     const d = defs[i % defs.length]
-                    const obj = { angle: d.angleDeg, len: d.lengthRatio }
+                    const obj = {
+                        angle: d.angleDeg,
+                        len: d.lengthRatio,
+                        dist: Number.isFinite(d.distRatio)
+                            ? d.distRatio
+                            : (i + 1) / (method.params.branchCount + 1),
+                        thickness: Number.isFinite(d.thicknessRatio)
+                            ? d.thicknessRatio
+                            : 1,
+                    }
                     branchObjs.push(obj)
 
                     // create a folder per branch so controls stack vertically
@@ -46,6 +58,12 @@ export function buildGUI(engine, methods) {
                     const lenCtrl = bFolder
                         .add(obj, 'len', 0.05, 1)
                         .name('Length')
+                    const distCtrl = bFolder
+                        .add(obj, 'dist', 0, 1)
+                        .name('Offset')
+                    const thicknessCtrl = bFolder
+                        .add(obj, 'thickness', 0.1, 3)
+                        .name('Thickness')
 
                     function onChange() {
                         updateSpec()
@@ -54,6 +72,8 @@ export function buildGUI(engine, methods) {
 
                     angleCtrl.onChange(onChange)
                     lenCtrl.onChange(onChange)
+                    distCtrl.onChange(onChange)
+                    thicknessCtrl.onChange(onChange)
                 }
 
                 return
@@ -77,7 +97,7 @@ export function buildGUI(engine, methods) {
             // default repeated spec
             const res = []
             for (let i = 0; i < count; i++)
-                res.push({ angleDeg: 35, lengthRatio: 0.35 })
+                res.push({ angleDeg: 35, lengthRatio: 0.35, distRatio: NaN })
             return res
         }
         const parts = spec
@@ -85,18 +105,24 @@ export function buildGUI(engine, methods) {
             .map((s) => s.trim())
             .filter(Boolean)
         const defs = parts.map((p) => {
-            const [a, l] = p.split(':').map((x) => x.trim())
+            const parts2 = p.split(':').map((x) => x.trim())
+            const a = parts2[0]
+            const l = parts2[1]
+            const d = parts2[2]
             const angle = parseFloat(a)
             const len = parseFloat(l)
+            const dist = parseFloat(d)
             return {
                 angleDeg: Number.isFinite(angle) ? angle : 35,
                 lengthRatio: Number.isFinite(len) ? len : 0.35,
+                distRatio: Number.isFinite(dist) ? dist : NaN,
             }
         })
         if (defs.length === 0)
             return Array.from({ length: count }, () => ({
                 angleDeg: 35,
                 lengthRatio: 0.35,
+                distRatio: NaN,
             }))
         return defs
     }

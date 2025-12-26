@@ -41,10 +41,11 @@ export function generateSCADForCustom(params) {
 
         const count = Math.max(1, p.branchCount)
         for (let i = 0; i < count; i++) {
-            const t = (i + 1) / (count + 1)
+            const defaultT = (i + 1) / (count + 1)
+            const def = branchDefs[i % branchDefs.length]
+            const t = Number.isFinite(def.distRatio) ? def.distRatio : defaultT
             const sx = ex * t
             const sy = ey * t
-            const def = branchDefs[i % branchDefs.length]
             const blen = p.length * def.lengthRatio
 
             const la = baseAngle - def.angleRad
@@ -144,18 +145,29 @@ function parseBranchSpec(spec, count) {
         .map((s) => s.trim())
         .filter(Boolean)
     const defs = parts.map((p) => {
-        const [a, l] = p.split(':').map((x) => x.trim())
+        const parts2 = p.split(':').map((x) => x.trim())
+        const a = parts2[0]
+        const l = parts2[1]
+        const d = parts2[2]
         const angle = parseFloat(a)
         const len = parseFloat(l)
+        const dist = parseFloat(d)
         return {
             angleRad: Number.isFinite(angle)
                 ? (angle * Math.PI) / 180
                 : (35 * Math.PI) / 180,
             lengthRatio: Number.isFinite(len) ? len : 0.35,
+            distRatio: Number.isFinite(dist) ? dist : NaN,
         }
     })
 
     if (defs.length === 0)
-        return [{ angleRad: (35 * Math.PI) / 180, lengthRatio: 0.35 }]
+        return [
+            {
+                angleRad: (35 * Math.PI) / 180,
+                lengthRatio: 0.35,
+                distRatio: NaN,
+            },
+        ]
     return defs
 }

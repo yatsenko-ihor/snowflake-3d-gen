@@ -29,7 +29,7 @@ export default {
         const p = this.params
         const angleStepRad = (p.rotationStep * Math.PI) / 180
 
-        // parse branchSpec into array of {angleRad, lengthRatio}
+        // parse branchSpec into array of {angleRad, lengthRatio, distRatio}
         const branchDefs = parseBranchSpec(p.branchSpec, p.branchCount)
 
         ctx.strokeStyle = p.color
@@ -73,15 +73,18 @@ export default {
                 ctx.arc(cx, cy, p.loopRadius, 0, Math.PI * 2)
                 ctx.stroke()
             }
-            // place branches along the stem at evenly spaced positions
+            // place branches along the stem; allow per-branch distance if provided
             const count = Math.max(1, p.branchCount)
             for (let i = 0; i < count; i++) {
-                const t = (i + 1) / (count + 1)
+                const defaultT = (i + 1) / (count + 1)
+                const def = branchDefs[i % branchDefs.length]
+                const t = Number.isFinite(def.distRatio)
+                    ? def.distRatio
+                    : defaultT
                 const sx = ex * t
                 const sy = ey * t
 
                 // choose branch definition for this position (cycle if fewer defs than count)
-                const def = branchDefs[i % branchDefs.length]
                 const blen = p.length * def.lengthRatio
 
                 // left branch
@@ -89,6 +92,12 @@ export default {
                 const lx = sx + blen * Math.cos(la)
                 const ly = sy + blen * Math.sin(la)
 
+                // branch-specific thickness multiplier (fallback 1)
+                const branchThin = Number.isFinite(def.thicknessRatio)
+                    ? def.thicknessRatio
+                    : 1
+
+                ctx.lineWidth = p.thickness * branchThin
                 ctx.beginPath()
                 ctx.moveTo(sx, sy)
                 ctx.lineTo(lx, ly)
@@ -103,6 +112,9 @@ export default {
                 ctx.moveTo(sx, sy)
                 ctx.lineTo(rx, ry)
                 ctx.stroke()
+
+                // restore main thickness for next stem/loop
+                ctx.lineWidth = p.thickness
             }
         }
     },
@@ -110,7 +122,13 @@ export default {
 
 function parseBranchSpec(spec, count) {
     if (!spec || typeof spec !== 'string') {
-        return [{ angleRad: (35 * Math.PI) / 180, lengthRatio: 0.35 }]
+        return [
+            {
+                angleRad: (35 * Math.PI) / 180,
+                lengthRatio: 0.35,
+                distRatio: NaN,
+            },
+        ]
     }
 
     const parts = spec
@@ -118,18 +136,29 @@ function parseBranchSpec(spec, count) {
         .map((s) => s.trim())
         .filter(Boolean)
     const defs = parts.map((p) => {
-        const [a, l] = p.split(':').map((x) => x.trim())
+        const parts2 = p.split(':').map((x) => x.trim())
+        const a = parts2[0]
+        const l = parts2[1]
+        const d = parts2[2]
         const angle = parseFloat(a)
         const len = parseFloat(l)
+        const dist = parseFloat(d)
         return {
             angleRad: Number.isFinite(angle)
                 ? (angle * Math.PI) / 180
                 : (35 * Math.PI) / 180,
             lengthRatio: Number.isFinite(len) ? len : 0.35,
+            distRatio: Number.isFinite(dist) ? dist : NaN,
         }
     })
 
     if (defs.length === 0)
-        return [{ angleRad: (35 * Math.PI) / 180, lengthRatio: 0.35 }]
+        return [
+            {
+                angleRad: (35 * Math.PI) / 180,
+                lengthRatio: 0.35,
+                distRatio: NaN,
+            },
+        ]
     return defs
 }
