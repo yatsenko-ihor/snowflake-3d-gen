@@ -1,4 +1,5 @@
 import GUI from 'lil-gui'
+import { clear } from './canvas'
 
 export function buildGUI(engine, methods) {
     const gui = new GUI()
@@ -128,6 +129,21 @@ export function buildGUI(engine, methods) {
                                 engine.setMethod(method)
                                 // rebuild to reflect new ordering
                                 rebuildParams(method)
+                                try {
+                                    clear()
+                                } catch (e) {}
+                                try {
+                                    if (
+                                        engine &&
+                                        engine.method &&
+                                        typeof engine.method.draw === 'function'
+                                    ) {
+                                        engine.method.draw(
+                                            engine.state,
+                                            engine.ctx
+                                        )
+                                    }
+                                } catch (e) {}
                             }
 
                             upBtn.addEventListener('click', () => {

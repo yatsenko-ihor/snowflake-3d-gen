@@ -240,7 +240,10 @@ function generatePolygonsForCustom(params) {
         const baseAngle = r * angleStep
         const ex = params.length * Math.cos(baseAngle)
         const ey = params.length * Math.sin(baseAngle)
-        polygons.push(segmentPolygon(0, 0, ex, ey, params.thickness))
+        const stemW =
+            params.thickness *
+            (Number.isFinite(params.stemThickness) ? params.stemThickness : 1)
+        polygons.push(segmentPolygon(0, 0, ex, ey, stemW))
         const count = Math.max(1, params.branchCount)
         for (let i = 0; i < count; i++) {
             const defaultT = (i + 1) / (count + 1)

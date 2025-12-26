@@ -4,6 +4,8 @@ export default {
     params: {
         length: 220,
         thickness: 3,
+        // multiplier for trunk/stem thickness (relative to `thickness`)
+        stemThickness: 1,
         // number of attachment points along the stem
         branchCount: 3,
         // branchSpec: comma-separated list of angle:lengthRatio pairs (degrees,lengthRatio)
@@ -33,7 +35,10 @@ export default {
         const branchDefs = parseBranchSpec(p.branchSpec, p.branchCount)
 
         ctx.strokeStyle = p.color
-        ctx.lineWidth = p.thickness
+        const mainStemWidth =
+            p.thickness *
+            (Number.isFinite(p.stemThickness) ? p.stemThickness : 1)
+        ctx.lineWidth = mainStemWidth
         ctx.lineCap = 'round'
 
         const rotations = Math.max(1, Math.round((Math.PI * 2) / angleStepRad))
@@ -114,7 +119,7 @@ export default {
                 ctx.stroke()
 
                 // restore main thickness for next stem/loop
-                ctx.lineWidth = p.thickness
+                ctx.lineWidth = mainStemWidth
             }
         }
     },

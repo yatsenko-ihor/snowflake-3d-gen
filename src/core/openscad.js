@@ -37,10 +37,11 @@ export function generateSCADForCustom(params) {
         const ey = p.length * Math.sin(baseAngle)
 
         // main stem polygon (as rectangle)
-        polygons.push({
-            poly: segmentPolygon(0, 0, ex, ey, p.thickness),
-            w: p.thickness,
-        })
+        // main stem polygon (as rectangle) using stem thickness multiplier
+        const stemW =
+            p.thickness *
+            (Number.isFinite(p.stemThickness) ? p.stemThickness : 1)
+        polygons.push({ poly: segmentPolygon(0, 0, ex, ey, stemW), w: stemW })
 
         const count = Math.max(1, p.branchCount)
         for (let i = 0; i < count; i++) {
