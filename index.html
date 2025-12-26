@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Snowflake Lab</title>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <div style="position:fixed;left:16px;top:16px;z-index:50">
+        <button id="render-scad">Render to OPEN Scad</button>
+    </div>
+
+    <div id="scad-panel"
+        style="display:none;position:fixed;left:0;right:0;bottom:0;top:60%;background:#f6f8fa;border-top:1px solid #ddd;z-index:40;padding:12px;box-sizing:border-box;">
+        <div style="display:flex;height:100%">
+            <div id="scad-visual" style="flex:1;padding:8px;border-right:1px solid #ddd;overflow:auto;background:white">
+                <!-- SVG preview will be injected here -->
+            </div>
+            <div style="width:480px;padding:8px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <strong>OpenSCAD code</strong>
+                    <button id="copy-scad" style="margin-left:auto">Copy code</button>
+                    <button id="close-scad">Close</button>
+                </div>
+                <textarea id="scad-code"
+                    style="flex:1;width:100%;resize:none;font-family:monospace;font-size:12px;padding:8px;"
+                    spellcheck="false"></textarea>
+            </div>
+        </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

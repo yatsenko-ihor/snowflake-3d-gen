@@ -1,0 +1,11 @@
+- [ ] Generate 2d image
+- [ ] Create custom formula
+- [ ] Generate OpenSCAD code
+- [ ] Add preview
+- [ ] Export to STL
+
+----
+- [ ] оптимізувати DLA та Reaction-Diffusion на GPU (WebGL)
+- [ ] додати експорт SVG / PNG
+- [ ] зробити анімований ріст (як у реальних кристалів)
+- [ ] розділити кожен метод у окремий модуль
