@@ -74,6 +74,72 @@ export function buildGUI(engine, methods) {
                     lenCtrl.onChange(onChange)
                     distCtrl.onChange(onChange)
                     thicknessCtrl.onChange(onChange)
+
+                    // add move up/down buttons to reorder branch positions
+                    try {
+                        const folderEl =
+                            bFolder.domElement || bFolder._ul || null
+                        if (folderEl) {
+                            const btnWrap = document.createElement('div')
+                            btnWrap.style.display = 'flex'
+                            btnWrap.style.gap = '6px'
+                            btnWrap.style.marginTop = '6px'
+
+                            const upBtn = document.createElement('button')
+                            upBtn.type = 'button'
+                            upBtn.textContent = '↑'
+                            upBtn.title = 'Move branch up'
+                            upBtn.style.width = '36px'
+                            upBtn.style.background = '#e5e7eb'
+                            upBtn.style.color = '#000'
+                            upBtn.style.border = '1px solid #cbd5e1'
+                            upBtn.style.borderRadius = '4px'
+                            upBtn.style.padding = '4px 6px'
+
+                            const downBtn = document.createElement('button')
+                            downBtn.type = 'button'
+                            downBtn.textContent = '↓'
+                            downBtn.title = 'Move branch down'
+                            downBtn.style.width = '36px'
+                            downBtn.style.background = '#e5e7eb'
+                            downBtn.style.color = '#000'
+                            downBtn.style.border = '1px solid #cbd5e1'
+                            downBtn.style.borderRadius = '4px'
+                            downBtn.style.padding = '4px 6px'
+
+                            btnWrap.appendChild(upBtn)
+                            btnWrap.appendChild(downBtn)
+
+                            // append to folder element
+                            folderEl.appendChild(btnWrap)
+
+                            function swap(a, b) {
+                                if (
+                                    a < 0 ||
+                                    b < 0 ||
+                                    a >= branchObjs.length ||
+                                    b >= branchObjs.length
+                                )
+                                    return
+                                const tmp = branchObjs[a]
+                                branchObjs[a] = branchObjs[b]
+                                branchObjs[b] = tmp
+                                updateSpec()
+                                engine.setMethod(method)
+                                // rebuild to reflect new ordering
+                                rebuildParams(method)
+                            }
+
+                            upBtn.addEventListener('click', () => {
+                                swap(i, i - 1)
+                            })
+                            downBtn.addEventListener('click', () => {
+                                swap(i, i + 1)
+                            })
+                        }
+                    } catch (e) {
+                        // ignore DOM errors
+                    }
                 }
 
                 return
