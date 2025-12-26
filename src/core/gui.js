@@ -122,13 +122,43 @@ export function buildGUI(engine, methods) {
                                     b >= branchObjs.length
                                 )
                                     return
-                                const tmp = branchObjs[a]
-                                branchObjs[a] = branchObjs[b]
-                                branchObjs[b] = tmp
+                                // swap only positions (dist) so configs keep their other params
+                                const da = branchObjs[a].dist
+                                const db = branchObjs[b].dist
+                                branchObjs[a].dist = db
+                                branchObjs[b].dist = da
+
+                                // if distances end up equal, nudge slightly to keep them distinct
+                                if (
+                                    Math.abs(
+                                        branchObjs[a].dist - branchObjs[b].dist
+                                    ) < 1e-4
+                                ) {
+                                    const eps = 0.02
+                                    if (b > a) {
+                                        branchObjs[a].dist = Math.max(
+                                            0,
+                                            branchObjs[a].dist - eps
+                                        )
+                                        branchObjs[b].dist = Math.min(
+                                            1,
+                                            branchObjs[b].dist + eps
+                                        )
+                                    } else {
+                                        branchObjs[a].dist = Math.min(
+                                            1,
+                                            branchObjs[a].dist + eps
+                                        )
+                                        branchObjs[b].dist = Math.max(
+                                            0,
+                                            branchObjs[b].dist - eps
+                                        )
+                                    }
+                                }
+
                                 updateSpec()
                                 engine.setMethod(method)
-                                // rebuild to reflect new ordering
-                                rebuildParams(method)
+                                // redraw without changing GUI folder order
                                 try {
                                     clear()
                                 } catch (e) {}

@@ -129,20 +129,38 @@ export function generateSCADForCustom(params) {
     // if extraCircle defined, add ring (difference) so the loop keeps a hole
     if (extraCircle) {
         // determine a conservative inner radius based on maximum segment width
-        const maxBranchRatio = branchDefs.reduce((m, d) => Math.max(m, Number.isFinite(d.thicknessRatio) ? d.thicknessRatio : 1), 1)
-        const maxSegWidth = p.thickness * Math.max(Number.isFinite(p.stemThickness) ? p.stemThickness : 1, maxBranchRatio)
+        const maxBranchRatio = branchDefs.reduce(
+            (m, d) =>
+                Math.max(
+                    m,
+                    Number.isFinite(d.thicknessRatio) ? d.thicknessRatio : 1
+                ),
+            1
+        )
+        const maxSegWidth =
+            p.thickness *
+            Math.max(
+                Number.isFinite(p.stemThickness) ? p.stemThickness : 1,
+                maxBranchRatio
+            )
         const outerR = extraCircle.r
         const innerR = Math.max(0.5, outerR - maxSegWidth / 2 - 0.5)
 
         if (innerR > 0.01) {
             parts.push(
-                `translate([${extraCircle.x.toFixed(3)}, ${extraCircle.y.toFixed(3)}, 0]) difference() { circle(r = ${outerR.toFixed(
+                `translate([${extraCircle.x.toFixed(
+                    3
+                )}, ${extraCircle.y.toFixed(
+                    3
+                )}, 0]) difference() { circle(r = ${outerR.toFixed(
                     3
                 )}); translate([0, 0, 0]) circle(r = ${innerR.toFixed(3)}); }`
             )
         } else {
             parts.push(
-                `translate([${extraCircle.x.toFixed(3)}, ${extraCircle.y.toFixed(
+                `translate([${extraCircle.x.toFixed(
+                    3
+                )}, ${extraCircle.y.toFixed(
                     3
                 )}, 0]) circle(r = ${outerR.toFixed(3)});`
             )
