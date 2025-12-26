@@ -13,12 +13,14 @@
     </div>
 
     <div id="scad-panel"
-        style="display:none;position:fixed;left:0;right:0;bottom:0;top:60%;background:#f6f8fa;border-top:1px solid #ddd;z-index:40;padding:12px;box-sizing:border-box;">
-        <div style="display:flex;height:100%">
-            <div style="flex:1;display:flex;flex-direction:column;border-right:1px solid #ddd;background:white">
-                <div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee">
+        style="display:none;position:fixed;left:0;right:0;bottom:0;top:0;background:#f6f8fa;z-index:9999;padding:0;margin:0;box-sizing:border-box;">
+        <div style="display:flex;height:100vh">
+            <div
+                style="flex:1;display:flex;flex-direction:column;border-right:1px solid #ddd;background:white;min-height:0">
+                <div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee;align-items:center">
                     <button id="tab-2d" aria-pressed="true">2D Preview</button>
                     <button id="tab-3d" aria-pressed="false">3D Preview</button>
+                    <button id="close-scad-top" style="margin-left:auto">Close</button>
                 </div>
                 <div id="scad-visual" style="flex:1;padding:8px;overflow:auto;">
                     <!-- SVG preview will be injected here -->
@@ -31,7 +33,6 @@
                 <div style="display:flex;gap:8px;align-items:center;">
                     <strong>OpenSCAD code</strong>
                     <button id="copy-scad" style="margin-left:auto">Copy code</button>
-                    <button id="close-scad">Close</button>
                 </div>
                 <textarea id="scad-code"
                     style="flex:1;width:100%;resize:none;font-family:monospace;font-size:12px;padding:8px;"

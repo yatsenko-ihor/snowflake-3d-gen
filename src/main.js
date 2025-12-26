@@ -26,6 +26,7 @@ const panel = document.getElementById('scad-panel')
 const scadCode = document.getElementById('scad-code')
 const copyBtn = document.getElementById('copy-scad')
 const closeBtn = document.getElementById('close-scad')
+const closeTopBtn = document.getElementById('close-scad-top')
 const visual = document.getElementById('scad-visual')
 const visual3dContainer = document.getElementById('scad-3d')
 const visual3dCanvas = document.getElementById('scad-3d-canvas')
@@ -309,4 +310,13 @@ copyBtn?.addEventListener('click', async () => {
 
 closeBtn?.addEventListener('click', () => {
     panel.style.display = 'none'
+})
+
+closeTopBtn?.addEventListener('click', () => {
+    panel.style.display = 'none'
+    // restore 2D tab when closing
+    tab2d?.setAttribute('aria-pressed', 'true')
+    tab3d?.setAttribute('aria-pressed', 'false')
+    document.getElementById('scad-visual').style.display = 'block'
+    document.getElementById('scad-3d').style.display = 'none'
 })
