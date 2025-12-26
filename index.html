@@ -15,8 +15,17 @@
     <div id="scad-panel"
         style="display:none;position:fixed;left:0;right:0;bottom:0;top:60%;background:#f6f8fa;border-top:1px solid #ddd;z-index:40;padding:12px;box-sizing:border-box;">
         <div style="display:flex;height:100%">
-            <div id="scad-visual" style="flex:1;padding:8px;border-right:1px solid #ddd;overflow:auto;background:white">
-                <!-- SVG preview will be injected here -->
+            <div style="flex:1;display:flex;flex-direction:column;border-right:1px solid #ddd;background:white">
+                <div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee">
+                    <button id="tab-2d" aria-pressed="true">2D Preview</button>
+                    <button id="tab-3d" aria-pressed="false">3D Preview</button>
+                </div>
+                <div id="scad-visual" style="flex:1;padding:8px;overflow:auto;">
+                    <!-- SVG preview will be injected here -->
+                </div>
+                <div id="scad-3d" style="display:none;flex:1;position:relative;background:#f8fafc">
+                    <canvas id="scad-3d-canvas" style="width:100%;height:100%;display:block"></canvas>
+                </div>
             </div>
             <div style="width:480px;padding:8px;display:flex;flex-direction:column;gap:8px;">
                 <div style="display:flex;gap:8px;align-items:center;">

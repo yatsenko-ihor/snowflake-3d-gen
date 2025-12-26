@@ -2,10 +2,12 @@ import { ctx, clear } from './core/canvas'
 import { Engine } from './core/engine'
 import { buildGUI } from './core/gui'
 
-import custom from './methods/snowflake'
+import snowflake from './methods/snowflake'
 import { generateSCADForCustom } from './core/openscad'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 
-const methods = { Polar: polar, Koch: koch, DLA: dla, Custom: custom }
+const methods = { snowflake: snowflake }
 
 const engine = new Engine(ctx)
 
@@ -25,6 +27,16 @@ const scadCode = document.getElementById('scad-code')
 const copyBtn = document.getElementById('copy-scad')
 const closeBtn = document.getElementById('close-scad')
 const visual = document.getElementById('scad-visual')
+const visual3dContainer = document.getElementById('scad-3d')
+const visual3dCanvas = document.getElementById('scad-3d-canvas')
+const tab2d = document.getElementById('tab-2d')
+const tab3d = document.getElementById('tab-3d')
+
+let threeRenderer = null
+let threeScene = null
+let threeCamera = null
+let threeControls = null
+let threeMeshGroup = null
 
 function renderPreviewFromPolygons(polygons) {
     const pad = 10
@@ -54,6 +66,108 @@ function renderPreviewFromPolygons(polygons) {
     visual.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:100%">${svgParts.join(
         ''
     )}</svg>`
+}
+
+function ensureThree() {
+    if (threeRenderer) return
+    threeRenderer = new THREE.WebGLRenderer({
+        canvas: visual3dCanvas,
+        antialias: true,
+        alpha: true,
+    })
+    threeRenderer.setPixelRatio(window.devicePixelRatio || 1)
+    threeRenderer.setSize(
+        visual3dCanvas.clientWidth,
+        visual3dCanvas.clientHeight,
+        false
+    )
+
+    threeScene = new THREE.Scene()
+    threeScene.background = new THREE.Color(0xf8fafc)
+
+    threeCamera = new THREE.PerspectiveCamera(
+        45,
+        visual3dCanvas.clientWidth / visual3dCanvas.clientHeight,
+        0.1,
+        10000
+    )
+    threeCamera.position.set(0, -300, 400)
+
+    threeControls = new OrbitControls(threeCamera, threeRenderer.domElement)
+    threeControls.enableDamping = true
+
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9)
+    dir.position.set(0, -1, 1)
+    threeScene.add(dir)
+    threeScene.add(new THREE.AmbientLight(0xffffff, 0.4))
+
+    threeMeshGroup = new THREE.Group()
+    threeScene.add(threeMeshGroup)
+
+    window.addEventListener('resize', () => {
+        if (!threeRenderer) return
+        const w = visual3dCanvas.clientWidth
+        const h = visual3dCanvas.clientHeight
+        threeCamera.aspect = w / h
+        threeCamera.updateProjectionMatrix()
+        threeRenderer.setSize(w, h, false)
+    })
+    ;(function animate() {
+        requestAnimationFrame(animate)
+        if (threeControls) threeControls.update()
+        if (threeRenderer && threeScene && threeCamera)
+            threeRenderer.render(threeScene, threeCamera)
+    })()
+}
+
+function clearThree() {
+    if (!threeMeshGroup) return
+    while (threeMeshGroup.children.length) {
+        const c = threeMeshGroup.children.pop()
+        if (c.geometry) c.geometry.dispose()
+        if (c.material) c.material.dispose()
+    }
+}
+
+function render3D(polygons) {
+    ensureThree()
+    clearThree()
+
+    const material = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        metalness: 0.1,
+        roughness: 0.6,
+    })
+    const depth = 2
+
+    // build shapes and extrude
+    for (const poly of polygons) {
+        const shape = new THREE.Shape()
+        poly.forEach((pt, idx) => {
+            if (idx === 0) shape.moveTo(pt[0], pt[1])
+            else shape.lineTo(pt[0], pt[1])
+        })
+        const geom = new THREE.ExtrudeGeometry(shape, {
+            depth,
+            bevelEnabled: false,
+        })
+        const mesh = new THREE.Mesh(geom, material)
+        threeMeshGroup.add(mesh)
+    }
+
+    // center and scale
+    const box = new THREE.Box3().setFromObject(threeMeshGroup)
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    threeMeshGroup.position.x -= center.x
+    threeMeshGroup.position.y -= center.y
+    threeMeshGroup.position.z -= center.z
+
+    const maxDim = Math.max(size.x, size.y, size.z)
+    const fit = 300 / (maxDim || 1)
+    threeMeshGroup.scale.set(fit, fit, fit)
+    threeCamera.position.set(0, -300, 400)
+    threeCamera.lookAt(new THREE.Vector3(0, 0, 0))
 }
 
 function segmentPolygon(x1, y1, x2, y2, width) {
@@ -149,17 +263,40 @@ function circlePolygon(cx, cy, r, segments = 24) {
 btn?.addEventListener('click', () => {
     const method = engine.method
     if (!method) return
-    if (method.name === 'CustomSnowflake') {
+    if (method.name === 'Snowflake') {
         const scad = generateSCADForCustom(method.params)
         scadCode.value = scad
         panel.style.display = 'block'
         const polys = generatePolygonsForCustom(method.params)
         renderPreviewFromPolygons(polys)
+        // also render 3D preview when 3D tab active
+        if (tab3d && tab3d.getAttribute('aria-pressed') === 'true')
+            render3D(polys)
     } else {
         scadCode.value = `// OpenSCAD export not implemented for ${method.name}`
         panel.style.display = 'block'
         visual.innerHTML =
             '<div style="padding:16px">Preview not available for this method</div>'
+    }
+})
+
+tab2d?.addEventListener('click', () => {
+    tab2d.setAttribute('aria-pressed', 'true')
+    tab3d.setAttribute('aria-pressed', 'false')
+    document.getElementById('scad-visual').style.display = 'block'
+    document.getElementById('scad-3d').style.display = 'none'
+})
+
+tab3d?.addEventListener('click', () => {
+    tab3d.setAttribute('aria-pressed', 'true')
+    tab2d.setAttribute('aria-pressed', 'false')
+    document.getElementById('scad-visual').style.display = 'none'
+    document.getElementById('scad-3d').style.display = 'block'
+    // if already have code, render 3D from current method
+    const method = engine.method
+    if (method && method.name === 'Snowflake') {
+        const polys = generatePolygonsForCustom(method.params)
+        render3D(polys)
     }
 })
 
