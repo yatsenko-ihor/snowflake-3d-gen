@@ -32,7 +32,7 @@ export function generateSCADForCustom(params) {
     const rotations = Math.max(1, Math.round((Math.PI * 2) / angleStep))
 
     for (let r = 0; r < rotations; r++) {
-        const baseAngle = r * angleStep
+        const baseAngle = r * angleStep - Math.PI / 2
         const ex = p.length * Math.cos(baseAngle)
         const ey = p.length * Math.sin(baseAngle)
 
@@ -178,24 +178,11 @@ export function generateSCADForCustom(params) {
         }
     }
 
-    // compute loop (hanger) for SCAD if enabled: place on arm closest to "up" (-PI/2)
+    // compute loop (hanger) for SCAD if enabled: place on the first arm (index 0)
     let extraCircle = undefined
     if (p.loopEnabled) {
-        const targetAngle = -Math.PI / 2
-        let topIndex = 0
-        let bestDelta = Infinity
-        for (let rr = 0; rr < rotations; rr++) {
-            const a = rr * angleStep
-            const d = Math.abs(
-                Math.atan2(Math.sin(a - targetAngle), Math.cos(a - targetAngle))
-            )
-            if (d < bestDelta) {
-                bestDelta = d
-                topIndex = rr
-            }
-        }
-
-        const baseAngle = topIndex * angleStep
+        const topIndex = 0
+        const baseAngle = topIndex * angleStep - Math.PI / 2
         const ex = p.length * Math.cos(baseAngle)
         const ey = p.length * Math.sin(baseAngle)
         const cx = ex + (p.loopOffset || 6) * Math.cos(baseAngle)

@@ -220,24 +220,10 @@ function generatePolygonsForCustom(params) {
           ]
     const polygons = []
     const rotations = Math.max(1, Math.round((Math.PI * 2) / angleStep))
-    // determine topIndex for loop placement
+    // place loop on the first arm (index 0)
     let topIndex = 0
-    if (params.loopEnabled) {
-        const targetAngle = -Math.PI / 2
-        let bestDelta = Infinity
-        for (let rr = 0; rr < rotations; rr++) {
-            const a = rr * angleStep
-            const d = Math.abs(
-                Math.atan2(Math.sin(a - targetAngle), Math.cos(a - targetAngle))
-            )
-            if (d < bestDelta) {
-                bestDelta = d
-                topIndex = rr
-            }
-        }
-    }
     for (let r = 0; r < rotations; r++) {
-        const baseAngle = r * angleStep
+        const baseAngle = r * angleStep - Math.PI / 2
         const ex = params.length * Math.cos(baseAngle)
         const ey = params.length * Math.sin(baseAngle)
         const stemW =

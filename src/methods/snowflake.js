@@ -43,23 +43,11 @@ export default {
 
         const rotations = Math.max(1, Math.round((Math.PI * 2) / angleStepRad))
 
-        // find the rotation index closest to "up" ( -PI/2 ) to place the loop
-        const targetAngle = -Math.PI / 2
+        // place the loop on the first arm (index 0)
         let topIndex = 0
-        let bestDelta = Infinity
-        for (let rr = 0; rr < rotations; rr++) {
-            const a = rr * angleStepRad
-            const d = Math.abs(
-                Math.atan2(Math.sin(a - targetAngle), Math.cos(a - targetAngle))
-            )
-            if (d < bestDelta) {
-                bestDelta = d
-                topIndex = rr
-            }
-        }
 
         for (let r = 0; r < rotations; r++) {
-            const baseAngle = r * angleStepRad
+            const baseAngle = r * angleStepRad - Math.PI / 2
 
             // Compute end point of the main stem
             const ex = p.length * Math.cos(baseAngle)
