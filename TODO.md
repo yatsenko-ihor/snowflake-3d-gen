@@ -1,13 +1,13 @@
--   [ ] Generate 2d image
--   [ ] Create custom formula
--   [ ] Generate OpenSCAD code
--   [ ] Add preview
+-   [x] Generate 2d image
+-   [x] Create custom formula
+-   [x] Generate OpenSCAD code
+-   [x] Add preview
 -   [ ] Export to STL
 
 -   [ ] при branch count 3 - криво, пофіксити
 -   [ ] пофіксити вушко
 -   [ ] задати stem через формулу
--   [ ] задати banch через формулу
+-   [x] задати banch через формулу
 -   [ ] export to stl
 -   [ ] lenght in mm is ok on canvas and openscad?
 -   [ ] move nice ux in 3d view (control with mouse)

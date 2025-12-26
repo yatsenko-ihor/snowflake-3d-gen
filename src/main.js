@@ -6,6 +6,7 @@ import snowflake from './methods/snowflake'
 import { generateSCADForCustom } from './core/openscad'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
+import { STLExporter } from 'three/examples/jsm/exporters/STLExporter'
 
 const methods = { snowflake: snowflake }
 
@@ -25,6 +26,7 @@ const btn = document.getElementById('render-scad')
 const panel = document.getElementById('scad-panel')
 const scadCode = document.getElementById('scad-code')
 const copyBtn = document.getElementById('copy-scad')
+const downloadScadBtn = document.getElementById('download-scad')
 const closeBtn = document.getElementById('close-scad')
 const closeTopBtn = document.getElementById('close-scad-top')
 const visual = document.getElementById('scad-visual')
@@ -418,6 +420,28 @@ copyBtn?.addEventListener('click', async () => {
     setTimeout(() => (copyBtn.textContent = 'Copy code'), 1200)
 })
 
+// Download SCAD file
+downloadScadBtn?.addEventListener('click', () => {
+    const method = engine.method
+    if (!method) return
+    let scad = ''
+    if (method.name === 'Snowflake') scad = generateSCADForCustom(method.params)
+    else
+        scad =
+            scadCode.value ||
+            `// OpenSCAD export not implemented for ${method.name}`
+
+    const blob = new Blob([scad], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${(method && method.name) || 'model'}.scad`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+})
+
 closeBtn?.addEventListener('click', () => {
     panel.style.display = 'none'
 })
@@ -429,4 +453,43 @@ closeTopBtn?.addEventListener('click', () => {
     tab3d?.setAttribute('aria-pressed', 'false')
     document.getElementById('scad-visual').style.display = 'block'
     document.getElementById('scad-3d').style.display = 'none'
+})
+
+// Panel header buttons mirror top-left actions
+document.getElementById('panel-export-stl')?.addEventListener('click', () => {
+    document.getElementById('export-stl')?.click()
+})
+document
+    .getElementById('panel-download-scad')
+    ?.addEventListener('click', () => {
+        document.getElementById('download-scad')?.click()
+    })
+document
+    .getElementById('panel-snowflake-design')
+    ?.addEventListener('click', () => {
+        document.getElementById('close-scad-top')?.click()
+    })
+
+// Export STL from current Snowflake model using three.js extrusion
+const exportBtn = document.getElementById('export-stl')
+exportBtn?.addEventListener('click', () => {
+    const method = engine.method
+    if (!method || method.name !== 'Snowflake') return
+    const polys = generatePolygonsForCustom(method.params)
+    // ensure 3D scene and render meshes
+    ensureThree()
+    render3D(polys)
+
+    const exporter = new STLExporter()
+    // export ASCII STL
+    const stlString = exporter.parse(threeMeshGroup, { binary: false })
+    const blob = new Blob([stlString], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${method.name || 'model'}.stl`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
 })
