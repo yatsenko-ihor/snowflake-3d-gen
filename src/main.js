@@ -92,6 +92,22 @@ function generatePolygonsForCustom(params) {
         : [{ angleRad: (35 * Math.PI) / 180, lengthRatio: 0.35 }]
     const polygons = []
     const rotations = Math.max(1, Math.round((Math.PI * 2) / angleStep))
+    // determine topIndex for loop placement
+    let topIndex = 0
+    if (params.loopEnabled) {
+        const targetAngle = -Math.PI / 2
+        let bestDelta = Infinity
+        for (let rr = 0; rr < rotations; rr++) {
+            const a = rr * angleStep
+            const d = Math.abs(
+                Math.atan2(Math.sin(a - targetAngle), Math.cos(a - targetAngle))
+            )
+            if (d < bestDelta) {
+                bestDelta = d
+                topIndex = rr
+            }
+        }
+    }
     for (let r = 0; r < rotations; r++) {
         const baseAngle = r * angleStep
         const ex = params.length * Math.cos(baseAngle)
@@ -113,8 +129,24 @@ function generatePolygonsForCustom(params) {
             polygons.push(segmentPolygon(sx, sy, lx, ly, params.thickness))
             polygons.push(segmentPolygon(sx, sy, rx, ry, params.thickness))
         }
+        // add loop polygon for preview on topIndex
+        if (params.loopEnabled && r === topIndex) {
+            const cx = ex + (params.loopOffset || 6) * Math.cos(baseAngle)
+            const cy = ey + (params.loopOffset || 6) * Math.sin(baseAngle)
+            const rr = params.loopRadius || 6
+            polygons.push(circlePolygon(cx, cy, rr, 24))
+        }
     }
     return polygons
+}
+
+function circlePolygon(cx, cy, r, segments = 24) {
+    const pts = []
+    for (let i = 0; i < segments; i++) {
+        const a = (i / segments) * Math.PI * 2
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+    }
+    return pts
 }
 
 btn?.addEventListener('click', () => {

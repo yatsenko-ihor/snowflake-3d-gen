@@ -59,6 +59,32 @@ export function generateSCADForCustom(params) {
         }
     }
 
+    // compute loop (hanger) for SCAD if enabled: place on arm closest to "up" (-PI/2)
+    let extraCircle = undefined
+    if (p.loopEnabled) {
+        const targetAngle = -Math.PI / 2
+        let topIndex = 0
+        let bestDelta = Infinity
+        for (let rr = 0; rr < rotations; rr++) {
+            const a = rr * angleStep
+            const d = Math.abs(
+                Math.atan2(Math.sin(a - targetAngle), Math.cos(a - targetAngle))
+            )
+            if (d < bestDelta) {
+                bestDelta = d
+                topIndex = rr
+            }
+        }
+
+        const baseAngle = topIndex * angleStep
+        const ex = p.length * Math.cos(baseAngle)
+        const ey = p.length * Math.sin(baseAngle)
+        const cx = ex + (p.loopOffset || 6) * Math.cos(baseAngle)
+        const cy = ey + (p.loopOffset || 6) * Math.sin(baseAngle)
+        const r = p.loopRadius || 6
+        extraCircle = { x: cx, y: cy, r }
+    }
+
     // Build SCAD code: union of polygons, then linear_extrude
     const polyScads = polygons
         .map(
@@ -78,6 +104,15 @@ export function generateSCADForCustom(params) {
         )
         .join('\n')}
   }\n}\n\nlinear_extrude(height = 2) snowflake2d();\n`
+
+    if (extraCircle) {
+        const cr = `\ntranslate([${extraCircle.x.toFixed(
+            3
+        )}, ${extraCircle.y.toFixed(3)}, 0]) circle(r = ${extraCircle.r.toFixed(
+            3
+        )});\n`
+        return scad + cr
+    }
 
     return scad
 }
