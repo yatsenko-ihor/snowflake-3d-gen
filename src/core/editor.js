@@ -94,7 +94,7 @@ export function randomParams(random = Math.random) {
     const between = (min, max) => round(min + random() * (max - min))
     const count = 2 + Math.floor(random() * 3)
     const params = makeParams()
-    params.thickness = 2 + Math.floor(random() * 4)
+    params.thickness = between(1.4, 3)
     params.branches = Array.from({ length: count }, (_, i) =>
         makeBranch([
             Math.round(between(25, 70)),

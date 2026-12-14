@@ -76,7 +76,7 @@ export function createScreens(state) {
         $('scad-code').value = generateSCAD(state.params)
         const polygons = generatePolygons(state.params)
         if (screen === '2d') $('scad-visual').innerHTML = svgPreview(polygons)
-        else viewer().show(polygons)
+        else viewer().show(polygons, state.params.height)
     }
 
     function show(screen) {

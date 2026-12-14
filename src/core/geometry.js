@@ -1,7 +1,12 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
+// All lengths are millimetres.
 import { loopGeometry } from './loop.js'
 
 const SAMPLES = 24
+
+// thinner lines do not print well
+export const MIN_WIDTH = 1.2
+const lineWidth = (width) => Math.max(MIN_WIDTH, width)
 
 export const branchLength = (params, branch) => params.length * branch.len
 
@@ -86,7 +91,7 @@ export function snowflakeStrokes(params) {
                 : params.length
         strokes.push({
             points: [[0, 0], [stem * ex, stem * ey]],
-            width: params.thickness * params.stemThickness,
+            width: lineWidth(params.thickness * params.stemThickness),
         })
         for (const branch of params.branches) {
             const sx = params.length * branch.dist * ex
@@ -100,11 +105,29 @@ export function snowflakeStrokes(params) {
                     sx + x * Math.cos(a) + side * y * Math.sin(a),
                     sy + x * Math.sin(a) - side * y * Math.cos(a),
                 ])
-                strokes.push({ points, width: params.thickness * branch.thickness })
+                strokes.push({ points, width: lineWidth(params.thickness * branch.thickness) })
             }
         }
     }
     return strokes
+}
+
+// width and height of the whole ornament
+export function modelSize(params) {
+    const xs = []
+    const ys = []
+    for (const { points, width } of snowflakeStrokes(params))
+        for (const [x, y] of points) {
+            xs.push(x - width / 2, x + width / 2)
+            ys.push(y - width / 2, y + width / 2)
+        }
+    const ring = loopRing(params)
+    if (ring) {
+        xs.push(ring.x - ring.outerR, ring.x + ring.outerR)
+        ys.push(ring.y - ring.outerR, ring.y + ring.outerR)
+    }
+    const span = (values) => Math.max(...values) - Math.min(...values)
+    return [span(xs), span(ys)]
 }
 
 // centre and radii of the hanger ring, or null

@@ -1,8 +1,6 @@
 import * as THREE from 'three'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
 
-export const DEPTH = 2 // same height as linear_extrude in the SCAD export
-
 export function toShape(polygon) {
     const vectors = (points) => points.map(([x, y]) => new THREE.Vector2(x, y))
     const shape = new THREE.Shape(vectors(polygon))
@@ -11,13 +9,13 @@ export function toShape(polygon) {
 }
 
 // The printed model: true size, no bevel, independent of what the preview shows
-export function polygonsToStl(polygons) {
+export function polygonsToStl(polygons, height) {
     const group = new THREE.Group()
     for (const polygon of polygons)
         group.add(
             new THREE.Mesh(
                 new THREE.ExtrudeGeometry(toShape(polygon), {
-                    depth: DEPTH,
+                    depth: height,
                     bevelEnabled: false,
                 })
             )

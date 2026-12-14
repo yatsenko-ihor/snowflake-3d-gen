@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { DEPTH, toShape } from '../core/model3d.js'
+import { toShape } from '../core/model3d.js'
 
 const SIZE = 300 // the ornament is scaled to this size on screen
 
@@ -121,7 +121,7 @@ export function createViewer(container, canvas) {
         }
     }
 
-    function show(polygons) {
+    function show(polygons, height) {
         clear()
         const box = new THREE.Box2()
         for (const polygon of polygons)
@@ -133,15 +133,15 @@ export function createViewer(container, canvas) {
 
         for (const polygon of polygons) {
             // the bevel is cosmetic and stays inside the outline; the STL has none
-            const bevel = 0.45
+            const bevel = 0.15
             const geometry = new THREE.ExtrudeGeometry(toShape(polygon), {
-                depth: DEPTH,
+                depth: height,
                 bevelThickness: bevel,
                 bevelSize: bevel,
                 bevelOffset: -bevel,
                 bevelSegments: 3,
             })
-            geometry.translate(-center.x, -center.y, -DEPTH / 2)
+            geometry.translate(-center.x, -center.y, -height / 2)
             // screen coordinates grow downwards, 3D ones grow upwards
             geometry.rotateX(Math.PI)
             const mesh = new THREE.Mesh(geometry, material)
@@ -155,7 +155,7 @@ export function createViewer(container, canvas) {
             const top = Math.min(...loop.map((p) => p[1]))
             const x = loop.reduce((sum, p) => sum + p[0], 0) / loop.length
             const thread = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.35, 0.35, 1000, 6),
+                new THREE.CylinderGeometry(0.1, 0.1, 1000, 6),
                 new THREE.MeshStandardMaterial({ color: 0xe9c46a, roughness: 0.5 })
             )
             thread.position.set(x - center.x, center.y - top + 500, 0)

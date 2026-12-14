@@ -8,7 +8,7 @@
 -   [x] при branch count 3 - криво, пофіксити (панель і геометрію переписано)
 -   [ ] задати stem через формулу
 -   [x] задати banch через формулу
--   [ ] lenght in mm is ok on canvas and openscad?
+-   [x] lenght in mm is ok on canvas and openscad?
 -   [ ] openscad sytax hightling
 -   [ ] png of canvas export button
 -   [ ] оптимізувати DLA та Reaction-Diffusion на GPU (WebGL)

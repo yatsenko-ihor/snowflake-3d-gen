@@ -65,15 +65,15 @@ test('unknown variables are named in every browser', () => {
 test('a preset keeps the settings that are not its shape', () => {
     const mine = { ...makeParams(), color: '#ff0000', loopEnabled: false, length: 300 }
     const next = withShape(mine, makeParams('tree'))
-    assert.deepEqual([next.color, next.loopEnabled, next.length, next.thickness], ['#ff0000', false, 300, 4])
+    assert.deepEqual([next.color, next.loopEnabled, next.length, next.thickness], ['#ff0000', false, 300, 2.4])
 })
 
 test('dragging the handles changes the branch within its limits', () => {
     const p = makeParams()
     const branch = p.branches[0]
-    dragBranch(p, branch, 'root', 0, -110)
+    dragBranch(p, branch, 'root', 0, -25)
     assert.equal(branch.dist, 0.5)
-    dragBranch(p, branch, 'tip', 110, -110)
+    dragBranch(p, branch, 'tip', 25, -25)
     assert.deepEqual([branch.angle, branch.len], [90, 0.5])
     dragBranch(p, branch, 'root', 0, 999)
     assert.equal(branch.dist, 0)

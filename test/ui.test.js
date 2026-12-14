@@ -19,4 +19,5 @@ test('the snowflake shrinks to the free area and never grows', () => {
     assert.deepEqual(fitView(phone, 250), { x: 187.5, y: 350, scale: 0.75 })
     const desktop = { left: 0, top: 0, right: 1600, bottom: 1000 }
     assert.equal(fitView(desktop, 250).scale, 1)
+    assert.equal(fitView(desktop, 50).scale, 5) // a small model is not drawn small
 })
