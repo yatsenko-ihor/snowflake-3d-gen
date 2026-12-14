@@ -267,6 +267,12 @@ h1 .icon {
     border-radius: 10px;
 }
 
+/* the loop shapes are drawn, not named */
+.panel .choice.shapes svg {
+    width: 22px;
+    height: 22px;
+}
+
 /* formula help */
 
 .hint-row {

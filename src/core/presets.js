@@ -52,6 +52,7 @@ export function makeParams(name = 'classic') {
         stem: { len: 1, mode: 'line', formula: '' }, // len: the whole arm
         rotationStep: 60,
         loopEnabled: true,
+        loopShape: 'circle', // see loopShapes in loop.js
         loopRadius: 4,
         loopOffset: 3,
         color: '#ffffff',

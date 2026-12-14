@@ -35,13 +35,6 @@ export function joinPolygons(points, width) {
     return joins
 }
 
-function circlePolygon(cx, cy, r, segments = 24) {
-    return Array.from({ length: segments }, (_, i) => {
-        const a = (i / segments) * Math.PI * 2
-        return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
-    })
-}
-
 // [minX, minY, maxX, maxY]
 export function bounds(polygons) {
     const xs = polygons.flatMap((p) => p.map(([x]) => x))
@@ -95,8 +88,8 @@ export function generatePolygons(params) {
     ])
     const ring = loopRing(params)
     if (ring) {
-        const outer = circlePolygon(ring.x, ring.y, ring.outerR)
-        outer.hole = circlePolygon(ring.x, ring.y, ring.innerR)
+        const outer = [...ring.outer]
+        outer.hole = ring.inner
         polygons.push(outer)
     }
     return polygons

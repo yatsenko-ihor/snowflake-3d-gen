@@ -6,6 +6,7 @@ import {
 import { branchPoints, formulaError, isCrystal, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
+import { loopOutline, loopShapes } from '../core/loop.js'
 import { modelSize } from '../core/polygons.js'
 import { formulas, makeParams, presets } from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
@@ -123,6 +124,16 @@ function crystalTab({ params }) {
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
 }
 
+function loopShapeChoice(params) {
+    const options = loopShapes.map((name) => {
+        const points = loopOutline(name, 0, 0, 5).join(' ')
+        const current = (params.loopShape ?? 'circle') === name
+        return `<button type="button" data-loop-shape="${name}" ${pressed(current)} title="${t(name)}" aria-label="${t(name)}">
+            <svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="${points}"/></svg></button>`
+    })
+    return `<div class="field"><span>${t('loopShape')}</span><div class="choice shapes">${options.join('')}</div></div>`
+}
+
 function detailsTab({ params }) {
     const crystalMode = isCrystal(params)
     // the stem belongs to the branches method only
@@ -139,6 +150,7 @@ function detailsTab({ params }) {
             <button type="button" data-loop="1" ${pressed(params.loopEnabled)}>${t('loopOn')}</button>
             <button type="button" data-loop="0" ${pressed(!params.loopEnabled)}>${t('loopOff')}</button>
         </div>
+        ${loopShapeChoice(params)}
         ${row('loopRadius', params.loopRadius)}${row('loopOffset', params.loopOffset)}
         <h3>${t('print')}</h3>
         ${row('height', params.height)}
@@ -283,6 +295,7 @@ export function createPanel(element, state) {
         else if (d.example) setExample(edited(), d.example)
         else if ('all' in d) applyToAll(params, selected)
         else if (d.loop) params.loopEnabled = d.loop === '1'
+        else if (d.loopShape) params.loopShape = d.loopShape
         render()
     })
 
