@@ -38,7 +38,7 @@ function drawLoop(ctx, { x, y, outerR, innerR }) {
     // the thread is on screen only, it is not a part of the model
     ctx.save()
     ctx.strokeStyle = theme.loopColor
-    ctx.lineWidth = 1.2
+    ctx.lineWidth = 1.2 / (ctx.getTransform().a || 1) // the same on any zoom
     ctx.globalAlpha = 0.6
     ctx.beginPath()
     ctx.moveTo(x, y - outerR)

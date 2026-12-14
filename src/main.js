@@ -36,7 +36,7 @@ const drawHandles = createHandles(state)
 
 function frame() {
     const p = state.params
-    clear(p.length + p.loopOffset + p.loopRadius + 16)
+    clear((p.length + p.loopOffset + p.loopRadius) * 1.07)
     snowflake.draw(ctx)
     drawHandles(ctx)
     requestAnimationFrame(frame)
@@ -47,6 +47,6 @@ createScreens(state)
 
 createMenu(document.getElementById('export'), document.getElementById('export-list'), {
     stl: () =>
-        download(`${snowflake.name}.stl`, polygonsToStl(generatePolygons(state.params))),
+        download(`${snowflake.name}.stl`, polygonsToStl(generatePolygons(state.params), state.params.height)),
     scad: () => download(`${snowflake.name}.scad`, generateSCAD(state.params)),
 })

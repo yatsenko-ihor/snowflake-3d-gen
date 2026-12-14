@@ -3,7 +3,7 @@ import {
     addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
     removeBranch, setExample, setFormula, setMode, withShape,
 } from '../core/editor.js'
-import { branchPoints, formulaError, snowflakeStrokes } from '../core/geometry.js'
+import { branchPoints, formulaError, MIN_WIDTH, modelSize, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { formulas, makeParams, presets } from '../core/presets.js'
@@ -14,15 +14,16 @@ const fields = {
     len: [...limits.len, 0.01],
     dist: [...limits.dist, 0.01],
     branchThickness: [...limits.thickness, 0.1],
-    length: [50, 400, 5],
-    thickness: [0.5, 10, 0.5],
+    diameter: [40, 300, 5],
+    thickness: [MIN_WIDTH, 6, 0.1],
+    height: [1, 10, 0.5],
     stemThickness: [0.1, 3, 0.1],
     rotationStep: [15, 180, 5],
-    loopRadius: [4, 20, 1],
-    loopOffset: [0, 30, 1],
+    loopRadius: [2, 12, 0.5],
+    loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { length: 10, thickness: 0.1, stemThickness: 0.1, rotationStep: 5, loopRadius: 1, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rotationStep: 5, loopRadius: 1.5, loopOffset: 0 }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
 
 const pressed = (on) => `aria-pressed="${on}"`
@@ -38,9 +39,12 @@ function row(key, value) {
     </div></div>`
 }
 
+const sizeText = (params) =>
+    t('size').replace('{size}', modelSize(params).map(Math.round).join(' × '))
+
 function thumbnail(strokes, box, width) {
     const lines = strokes
-        .map((s) => `<polyline points="${s.points.join(' ')}" stroke-width="${width ?? s.width * 3}"/>`)
+        .map((s) => `<polyline points="${s.points.join(' ')}" stroke-width="${width ?? s.width}"/>`)
         .join('')
     return `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-linecap="round">${lines}</svg>`
 }
@@ -48,7 +52,7 @@ function thumbnail(strokes, box, width) {
 function shapesTab() {
     const cards = Object.keys(presets).map((name) => {
         const strokes = snowflakeStrokes({ ...makeParams(name), loopEnabled: false })
-        return `<button type="button" data-preset="${name}">${thumbnail(strokes, '-250 -250 500 500')}${t(name)}</button>`
+        return `<button type="button" data-preset="${name}">${thumbnail(strokes, '-58 -58 116 116')}${t(name)}</button>`
     })
     return `<div class="cards">${cards.join('')}</div>
         <div class="pair">
@@ -98,7 +102,7 @@ function branchTab({ params, selected }) {
 
 function detailsTab({ params }) {
     return `<h3>${t('arm')}</h3>
-        ${row('length', params.length)}${row('thickness', params.thickness)}
+        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
         ${row('stemThickness', params.stemThickness)}${row('rotationStep', params.rotationStep)}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         <h3>${t('loop')}</h3>
@@ -106,7 +110,10 @@ function detailsTab({ params }) {
             <button type="button" data-loop="1" ${pressed(params.loopEnabled)}>${t('loopOn')}</button>
             <button type="button" data-loop="0" ${pressed(!params.loopEnabled)}>${t('loopOff')}</button>
         </div>
-        ${row('loopRadius', params.loopRadius)}${row('loopOffset', params.loopOffset)}`
+        ${row('loopRadius', params.loopRadius)}${row('loopOffset', params.loopOffset)}
+        <h3>${t('print')}</h3>
+        ${row('height', params.height)}
+        <p class="hint model-size">${sizeText(params)}</p>`
 }
 
 const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], details: ['details', detailsTab] }
@@ -141,7 +148,20 @@ export function createPanel(element, state) {
             const branch = state.params.branches[state.selected]
             return (branch[branchKey] = clamp(value, limits[branchKey]))
         }
-        return (state.params[key] = Math.max(minimum[key], value))
+        const stored = Math.max(minimum[key], value)
+        if (key === 'diameter') state.params.length = stored / 2
+        else state.params[key] = stored
+        return stored
+    }
+
+    function getField(key) {
+        if (branchKeys[key]) return state.params.branches[state.selected][branchKeys[key]]
+        return key === 'diameter' ? state.params.length * 2 : state.params[key]
+    }
+
+    function updateSize() {
+        const line = element.querySelector('.model-size')
+        if (line) line.textContent = sizeText(state.params)
     }
 
     // a finished edit shows what was stored, not what was typed
@@ -149,10 +169,10 @@ export function createPanel(element, state) {
         const input = e.target
         if (!input.dataset.field) return
         const key = input.dataset.field
-        const source = branchKeys[key] ? state.params.branches[state.selected] : state.params
-        const stored = input.value === '' ? source[branchKeys[key] ?? key] : setField(key, Number(input.value))
+        const stored = input.value === '' ? getField(key) : setField(key, Number(input.value))
         for (const other of input.parentElement.querySelectorAll('[data-field]'))
             other.value = stored
+        updateSize()
     })
 
     // the panel is rebuilt as a whole, so put the keyboard focus back
@@ -179,6 +199,7 @@ export function createPanel(element, state) {
             setField(input.dataset.field, Number(input.value))
             for (const other of input.parentElement.querySelectorAll('[data-field]'))
                 if (other !== input) other.value = input.value
+            updateSize()
         }
     })
 

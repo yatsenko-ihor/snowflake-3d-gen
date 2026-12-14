@@ -8,6 +8,7 @@ export function params(overrides = {}, branch = {}) {
         thickness: 4,
         rotationStep: 360,
         loopEnabled: false,
+        loopRadius: 6,
         branches: [{ ...makeBranch([45, 0.5, 0.5]), ...branch }],
         ...overrides,
     }
