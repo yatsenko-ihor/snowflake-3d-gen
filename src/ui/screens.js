@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js'
 import { highlightSCAD } from '../core/highlight.js'
 import { generateSCAD } from '../core/openscad.js'
-import { bounds, generatePolygons } from '../core/polygons.js'
+import { bounds, generatePolygons, growthPieces } from '../core/polygons.js'
 import { createViewer } from './viewer3d.js'
 
 const $ = (id) => document.getElementById(id)
@@ -77,6 +77,12 @@ export function createScreens(state) {
         else viewer().show(polygons, state.params.height)
     }
 
+    // the loop ring grows last: it is not a stroke, so it is not among the pieces
+    function grow(progress) {
+        if (document.body.dataset.screen === '3d')
+            viewer().grow(progress, () => growthPieces(state.params))
+    }
+
     function show(screen) {
         document.body.dataset.screen = screen
         for (const button of document.querySelectorAll('[data-screen-button]'))
@@ -104,4 +110,6 @@ export function createScreens(state) {
     ).observe(header)
 
     show('edit')
+
+    return { grow }
 }
