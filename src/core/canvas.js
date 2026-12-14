@@ -19,17 +19,20 @@ addEventListener('resize', resize)
 // the part of the screen that neither the header nor the panel covers
 function freeArea() {
   const header = document.querySelector('.topbar').getBoundingClientRect()
-  const panel = document.querySelector('.lil-gui.lil-root')?.getBoundingClientRect()
+  const panel = document.querySelector('#panel')?.getBoundingClientRect()
   const area = { left: 0, top: header.bottom, right: innerWidth, bottom: innerHeight }
   if (panel && sheetQuery.matches) area.bottom = panel.top
-  else if (panel) area.right = panel.left
+  else if (panel && !document.querySelector('#panel.collapsed')) area.right = panel.left
   return area
 }
+
+// where the last frame put the centre of the snowflake, in CSS pixels
+export const view = { x: 0, y: 0, scale: 1 }
 
 // radius: how far the drawing reaches from its centre
 export function clear(radius) {
   const ratio = window.devicePixelRatio || 1
-  const view = fitView(freeArea(), radius)
+  Object.assign(view, fitView(freeArea(), radius))
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.setTransform(

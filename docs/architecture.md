@@ -1,0 +1,58 @@
+# Архітектура
+
+## Потік даних
+
+```
+params ──► core/geometry.js ──► strokes [{ points, width }] + loopRing
+                                   ├─► methods/snowflake.js   canvas
+                                   ├─► core/polygons.js       2D/3D-прев'ю, STL
+                                   └─► core/openscad.js       код SCAD
+```
+
+## Модель параметрів
+
+`core/presets.js` → `makeParams(name)`:
+
+```js
+{
+  length, thickness, stemThickness, rotationStep,   // промені
+  loopEnabled, loopRadius, loopOffset,              // вушко
+  color,                                            // лише екран
+  branches: [{ angle, len, dist, thickness, mode, formula, drafts }]  // 1..12
+}
+```
+
+- `angle` — градуси від променя; `len` — частка `length`; `dist` — позиція на промені 0…1; `thickness` — множник.
+- `mode`: `line`, `param` (два вирази `x, y` через `t`), `y=f(x)` (доступні `x` та `t = x / blen`). Всюди є `L`, `blen`, `Math.*`.
+- `drafts` — збережений текст формули для кожного режиму.
+
+Координати екранні: `y` росте вниз, перший промінь дивиться вгору, вушко на ньому.
+
+## Модулі
+
+| Файл | Відповідальність |
+| --- | --- |
+| `src/main.js` | складання застосунку, спільний `state`, цикл кадрів, вікно OpenSCAD, експорт |
+| `src/core/geometry.js` | формули, лінії сніжинки, кільце вушка |
+| `src/core/loop.js` | розміри та кріплення вушка |
+| `src/core/editor.js` | операції редагування: гілки, режими, перетягування, випадкова форма |
+| `src/core/presets.js` | готові форми та формули |
+| `src/core/polygons.js` | прямокутники відрізків і кільце |
+| `src/core/openscad.js` | генерація SCAD |
+| `src/core/model3d.js` | three.js-форми та STL |
+| `src/core/canvas.js`, `viewport.js` | canvas, масштаб під вільне місце, `view` |
+| `src/core/theme.js`, `i18n.js` | теми та мови (вибір у `localStorage`) |
+| `src/ui/panel.js` | панель із вкладками «Форми», «Гілки», «Деталі» |
+| `src/ui/handles.js` | точки перетягування на canvas |
+| `src/ui/viewer3d.js` | 3D-прев'ю: камера, світло, сцени |
+| `src/ui/snowfall.js` | декоративний снігопад |
+| `index.html`, `src/style.css` | статична розмітка та стилі |
+
+## Стан і перемальовування
+
+`state` (`main.js`) тримає `params`, вибрану гілку, вкладку та згорнутість панелі. Canvas перемальовується щокадру, тому після зміни `params` нічого викликати не треба. Панель перебудовується через `state.changed()` або після кліку; під час набору формули й руху повзунка вона не перебудовується, щоб не губити фокус.
+
+## Як додати
+
+- **Готову форму чи формулу:** `presets.js` + назва в `i18n.js` обома мовами.
+- **Параметр:** `makeParams`, `geometry.js`, поле в `panel.js` (`fields`, `minimum`), тексти в `i18n.js`, тест.

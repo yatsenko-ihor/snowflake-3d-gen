@@ -1,22 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { generatePolygonsForCustom } from '../src/core/polygons.js'
+import { generatePolygons } from '../src/core/polygons.js'
+import { params } from './helpers.js'
 
-test('the loop in preview and STL has a hole', () => {
-    const polygons = generatePolygonsForCustom({
-        length: 100,
-        thickness: 4,
-        stemThickness: 1,
-        branchCount: 1,
-        branchSpec: '45:0.5:0.5:1',
-        rotationStep: 60,
-        loopEnabled: true,
-        loopRadius: 6,
-        loopOffset: 6,
+for (const loopOffset of [6, 15]) {
+    test(`offset ${loopOffset}: the loop has a hole and touches the stem`, () => {
+        const polygons = generatePolygons(
+            params({ thickness: 3, loopEnabled: true, loopOffset })
+        )
+        const [loop, ...rest] = polygons.filter((p) => p.hole)
+        assert.equal(rest.length, 0)
+        // thickness 3: the ring wall spans radii 4..6 around (0, -100 - offset)
+        const [x, y] = loop.hole[0]
+        assert.ok(Math.abs(Math.hypot(x, y + 100 + loopOffset) - 4) < 1e-6)
+        const tip = Math.min(...polygons[0].map((point) => point[1]))
+        const distance = tip + 100 + loopOffset
+        assert.ok(distance > 4 && distance < 6, `stem ends ${distance} away`)
     })
-    const loops = polygons.filter((p) => p.hole)
-    assert.equal(loops.length, 1)
-    // same inner radius as the SCAD export: 6 - 4 / 2 - 0.5
-    const [x, y] = loops[0].hole[0]
-    assert.ok(Math.abs(Math.hypot(x, y + 106) - 3.5) < 1e-6)
-})
+}
