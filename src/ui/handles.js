@@ -2,7 +2,7 @@
 // the selected branch, the blue ones move branches along the arm.
 import { canvas, view } from '../core/canvas.js'
 import { dragBranch } from '../core/editor.js'
-import { branchLength } from '../core/geometry.js'
+import { branchLength, stemAt, stemPoints, toArm } from '../core/geometry.js'
 import { theme } from '../core/theme.js'
 
 const GRAB = 22 // px: large enough for a finger
@@ -12,20 +12,21 @@ export function createHandles(state) {
 
     function positions() {
         const { params, selected } = state
-        const roots = params.branches.map((branch, index) => ({
-            kind: 'root',
-            index,
-            x: 0,
-            y: -params.length * branch.dist,
-        }))
+        const stem = stemPoints(params)
+        const roots = params.branches.map((branch, index) => {
+            const point = stemAt(stem, branch.dist)
+            const [x, y] = toArm(-Math.PI / 2, point.x, point.y)
+            return { kind: 'root', index, x, y, angle: point.angle - Math.PI / 2 }
+        })
         const branch = params.branches[selected]
-        const angle = (branch.angle * Math.PI) / 180
+        const root = roots[selected]
+        const angle = root.angle + (branch.angle * Math.PI) / 180
         const length = branchLength(params, branch)
         const tip = {
             kind: 'tip',
             index: selected,
-            x: length * Math.sin(angle),
-            y: roots[selected].y - length * Math.cos(angle),
+            x: root.x + length * Math.cos(angle),
+            y: root.y + length * Math.sin(angle),
         }
         return [tip, ...roots]
     }

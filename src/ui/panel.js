@@ -1,7 +1,7 @@
 // The parameters panel: three tabs over the shared state
 import {
     addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
-    removeBranch, setExample, setFormula, setMode, withShape,
+    removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
 import { branchPoints, formulaError, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
@@ -68,9 +68,13 @@ function errorText(params, branch) {
     return t(error.key).replace('{detail}', error.detail).replace('{variables}', variables)
 }
 
-function formulaEditor(params, branch) {
+// the stem examples: the closed shapes would lead back to the centre
+const stemExamples = ['wave', 'arc', 'hook', 'zigzag']
+
+function formulaEditor(params, branch, names) {
     const size = 100
-    const examples = Object.entries(formulas).map(([name, [mode, formula]]) => {
+    const examples = names.map((name) => {
+        const [mode, formula] = formulas[name]
         const sample = { len: size / params.length, mode, formula }
         const points = branchPoints(params, sample)
         const box = `${-size * 0.15} ${-size * 0.55} ${size * 1.3} ${size * 1.1}`
@@ -80,8 +84,13 @@ function formulaEditor(params, branch) {
         <textarea data-formula spellcheck="false" autocapitalize="off" aria-label="${t('formula')}"></textarea>
         <p class="error" role="status"></p>
         <p class="hint">${t('examples')}</p>
-        <div class="cards small">${examples.join('')}</div>
-        ${button('data-all class="wide"', 'applyAll')}`
+        <div class="cards small">${examples.join('')}</div>`
+}
+
+function modeChoice(target) {
+    const modes = [['line', t('line')], ['param', 'param'], ['y=f(x)', 'y=f(x)']].map(
+        ([mode, name]) => `<button type="button" data-mode="${mode}" ${pressed(target.mode === mode)}>${name}</button>`)
+    return `<div class="field"><span>${t('mode')}</span><div class="choice">${modes.join('')}</div></div>`
 }
 
 function branchTab({ params, selected }) {
@@ -90,15 +99,14 @@ function branchTab({ params, selected }) {
         `<button type="button" data-branch="${i}" ${pressed(i === selected)}>${i + 1}</button>`)
     const action = (attrs, key, name) =>
         `<button type="button" ${attrs} title="${t(key)}" aria-label="${t(key)}">${icon(name)}</button>`
-    const modes = [['line', t('line')], ['param', 'param'], ['y=f(x)', 'y=f(x)']].map(
-        ([mode, name]) => `<button type="button" data-mode="${mode}" ${pressed(branch.mode === mode)}>${name}</button>`)
     return `<div class="chips">${chips.join('')}
             ${action('data-add', 'addBranch', 'plus')}${action('data-remove', 'removeBranch', 'close')}
             ${action('data-move="-1"', 'moveUp', 'up')}${action('data-move="1"', 'moveDown', 'down')}</div>
         ${row('angle', branch.angle)}${row('len', branch.len)}${row('dist', branch.dist)}
         ${row('branchThickness', branch.thickness)}
-        <div class="field"><span>${t('mode')}</span><div class="choice">${modes.join('')}</div></div>
-        ${formulaEditor(params, branch)}`
+        ${modeChoice(branch)}
+        ${formulaEditor(params, branch, Object.keys(formulas))}
+        ${button('data-all class="wide"', 'applyAll')}`
 }
 
 function detailsTab({ params }) {
@@ -106,6 +114,9 @@ function detailsTab({ params }) {
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
         ${row('stemThickness', params.stemThickness)}${row('rotationStep', params.rotationStep)}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
+        <h3>${t('stem')}</h3>
+        ${modeChoice(params.stem)}
+        ${formulaEditor(params, params.stem, stemExamples)}
         <h3>${t('loop')}</h3>
         <div class="choice">
             <button type="button" data-loop="1" ${pressed(params.loopEnabled)}>${t('loopOn')}</button>
@@ -122,6 +133,10 @@ const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], de
 export function createPanel(element, state) {
     let scroll = 0
 
+    // whose formula the open tab edits
+    const edited = () =>
+        state.tab === 'details' ? state.params.stem : state.params.branches[state.selected]
+
     function render() {
         const focus = focusSelector()
         const body = element.querySelector('.panel-body')
@@ -132,11 +147,10 @@ export function createPanel(element, state) {
         element.innerHTML = `<div class="tabs">${names.join('')}
                 <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${icon(state.collapsed ? 'chevronUp' : 'chevronDown')}</button></div>
             <div class="panel-body">${tabs[state.tab][1](state)}</div>`
-        const branch = state.params.branches[state.selected]
         const textarea = element.querySelector('[data-formula]')
         if (textarea) {
-            textarea.value = branch.formula
-            element.querySelector('.error').textContent = errorText(state.params, branch)
+            textarea.value = edited().formula
+            element.querySelector('.error').textContent = errorText(state.params, edited())
         }
         element.querySelector('.panel-body').scrollTop = scroll
         if (focus) element.querySelector(focus)?.focus({ preventScroll: true })
@@ -187,7 +201,7 @@ export function createPanel(element, state) {
 
     element.addEventListener('input', (e) => {
         const input = e.target
-        const branch = state.params.branches[state.selected]
+        const branch = edited()
         if (input.matches('[data-formula]')) {
             setFormula(branch, input.value)
             // no re-render: the cursor stays in the text
@@ -228,8 +242,8 @@ export function createPanel(element, state) {
         else if ('add' in d) state.selected = addBranch(params)
         else if ('remove' in d) state.selected = removeBranch(params, selected)
         else if (d.move) moveBranch(params, selected, Number(d.move))
-        else if (d.mode) setMode(params.branches[selected], d.mode)
-        else if (d.example) setExample(params.branches[selected], d.example)
+        else if (d.mode) setMode(edited(), d.mode, state.tab === 'details' ? stemDefaults : undefined)
+        else if (d.example) setExample(edited(), d.example)
         else if ('all' in d) applyToAll(params, selected)
         else if (d.loop) params.loopEnabled = d.loop === '1'
         render()
