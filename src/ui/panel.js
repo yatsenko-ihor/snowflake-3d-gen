@@ -8,6 +8,7 @@ import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { modelSize } from '../core/polygons.js'
 import { formulas, makeParams, presets } from '../core/presets.js'
+import { openFormulaHelp } from './formula-help.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
 const fields = {
@@ -81,7 +82,10 @@ function formulaEditor(params, branch, names) {
         const box = `${-size * 0.15} ${-size * 0.55} ${size * 1.3} ${size * 1.1}`
         return `<button type="button" data-example="${name}">${thumbnail([{ points }], box, 3)}${t(name)}</button>`
     })
-    return `<p class="hint">${t(branch.mode === 'param' ? 'hintParam' : 'hintFunction')}</p>
+    return `<div class="hint-row">
+            <p class="hint">${t(branch.mode === 'param' ? 'hintParam' : 'hintFunction')}</p>
+            <button type="button" data-help title="${t('helpTitle')}" aria-label="${t('helpTitle')}">${icon('info')}</button>
+        </div>
         <textarea data-formula spellcheck="false" autocapitalize="off" aria-label="${t('formula')}"></textarea>
         <p class="error" role="status"></p>
         <p class="hint">${t('examples')}</p>
@@ -246,6 +250,14 @@ export function createPanel(element, state) {
         if (!target) return
         const d = target.dataset
         const { params, selected } = state
+        if ('help' in d) {
+            const chosen = edited()
+            openFormulaHelp((mode, formula) => {
+                Object.assign(chosen, { mode, formula, auto: false })
+                render()
+            })
+            return
+        }
         if (d.step) {
             const number = target.parentElement.querySelector('input[type="number"]')
             number.value = Math.round((Number(number.value) + Number(d.step)) * 100) / 100

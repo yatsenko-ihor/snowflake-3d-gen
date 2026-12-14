@@ -40,6 +40,7 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/core/svg.js`, `union.js` | SVG для різання: об'єднання прямокутників в один контур |
 | `src/ui/png.js` | картинка PNG на тлі теми |
 | `src/core/highlight.js` | підсвітка коду OpenSCAD |
+| `src/ui/formula-help.js` | вікно «i» з поясненням формул і прикладами |
 | `src/core/dla.js` | метод DLA: кристал як дерево коротких ліній; `params.method = 'dla'`, той самий `seed` дає той самий кристал |
 | `src/ui/growth.js` | кнопка «Ріст»; саму геометрію росту дає `grownStrokes` у `geometry.js` |
 | `src/core/icons.js` | власні SVG-іконки; емодзі в інтерфейсі не використовуємо (перевіряє тест) |
