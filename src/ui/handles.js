@@ -2,7 +2,7 @@
 // the selected branch, the blue ones move branches along the arm.
 import { canvas, view } from '../core/canvas.js'
 import { dragBranch } from '../core/editor.js'
-import { branchLength, stemAt, stemPoints, toArm } from '../core/geometry.js'
+import { branchLength, isCrystal, stemAt, stemPoints, toArm } from '../core/geometry.js'
 import { theme } from '../core/theme.js'
 
 const GRAB = 22 // px: large enough for a finger
@@ -37,6 +37,7 @@ export function createHandles(state) {
     ]
 
     function hit(e) {
+        if (isCrystal(state.params)) return
         const [x, y] = toModel(e)
         const near = positions()
             .map((h) => ({ ...h, distance: Math.hypot(h.x - x, h.y - y) * view.scale }))

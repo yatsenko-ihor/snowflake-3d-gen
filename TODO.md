@@ -11,7 +11,8 @@
 -   [x] lenght in mm is ok on canvas and openscad?
 -   [x] openscad sytax hightling
 -   [x] png of canvas export button
--   [ ] оптимізувати DLA та Reaction-Diffusion на GPU (WebGL)
+-   [x] метод DLA (без GPU: процесора вистачає)
+-   [ ] Reaction-Diffusion на GPU (WebGL)
 -   [x] додати експорт SVG / PNG
 -   [x] зробити анімований ріст (як у реальних кристалів)
 -   [x] розділити кожен метод у окремий модуль чи як вважаєш за краще - порядок в коді

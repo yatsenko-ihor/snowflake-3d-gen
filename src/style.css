@@ -198,6 +198,15 @@ h1 .icon {
     color: var(--accent);
 }
 
+/* the choice of the method, above the tabs */
+.panel .method {
+    margin-bottom: 8px;
+}
+
+.panel.collapsed .method {
+    display: none;
+}
+
 /* growth animation */
 
 #grow {

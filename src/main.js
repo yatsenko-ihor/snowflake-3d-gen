@@ -8,7 +8,7 @@ import { createGrowth } from './ui/growth'
 import { createHandles } from './ui/handles'
 import { createPanel } from './ui/panel'
 import snowflake from './methods/snowflake'
-import { armReach } from './core/geometry'
+import { armReach, isCrystal } from './core/geometry'
 import { generateSCAD } from './core/openscad'
 import { generatePolygons } from './core/polygons'
 import { polygonsToStl } from './core/model3d'
@@ -44,7 +44,7 @@ function frame() {
     clear((armReach(p) + p.loopOffset + p.loopRadius) * 1.07)
     const progress = growth()
     snowflake.draw(ctx, p, progress)
-    if (progress === 1) drawHandles(ctx)
+    if (progress === 1 && !isCrystal(p)) drawHandles(ctx)
     requestAnimationFrame(frame)
 }
 frame()
