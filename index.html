@@ -48,6 +48,34 @@
                 </div>
                 <div id="scad-3d" style="display:none">
                     <canvas id="scad-3d-canvas"></canvas>
+                    <div class="view-options">
+                        <select id="view-scene" data-i18n-label="scene">
+                            <option value="winter" data-i18n="sceneWinter"></option>
+                            <option value="studio" data-i18n="sceneStudio"></option>
+                        </select>
+                        <select id="view-material" data-i18n-label="material">
+                            <option value="snow" data-i18n="materialSnow"></option>
+                            <option value="gold" data-i18n="materialGold"></option>
+                            <option value="ice" data-i18n="materialIce"></option>
+                        </select>
+                    </div>
+                    <p class="view-hint mouse" data-i18n="hintMouse"></p>
+                    <p class="view-hint touch" data-i18n="hintTouch"></p>
+                    <div class="view-toolbar">
+                        <div class="segmented">
+                            <button data-3d="zoom-out" data-i18n-label="zoomOut">−</button>
+                            <button data-3d="zoom-in" data-i18n-label="zoomIn">+</button>
+                            <button data-3d="fit" data-i18n-label="fit">⤢</button>
+                        </div>
+                        <div class="segmented">
+                            <button data-3d="front" data-i18n="viewFront"></button>
+                            <button data-3d="angle" data-i18n="viewAngle"></button>
+                            <button data-3d="side" data-i18n="viewSide"></button>
+                        </div>
+                        <div class="segmented">
+                            <button data-3d="rotate" data-i18n-label="rotate" aria-pressed="false">⟳</button>
+                        </div>
+                    </div>
                 </div>
             </section>
             <section class="scad-source">
