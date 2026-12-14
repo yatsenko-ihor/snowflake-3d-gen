@@ -10,8 +10,8 @@
 -   [x] задати banch через формулу
 -   [x] lenght in mm is ok on canvas and openscad?
 -   [ ] openscad sytax hightling
--   [ ] png of canvas export button
+-   [x] png of canvas export button
 -   [ ] оптимізувати DLA та Reaction-Diffusion на GPU (WebGL)
--   [ ] додати експорт SVG / PNG
+-   [x] додати експорт SVG / PNG
 -   [ ] зробити анімований ріст (як у реальних кристалів)
 -   [x] розділити кожен метод у окремий модуль чи як вважаєш за краще - порядок в коді

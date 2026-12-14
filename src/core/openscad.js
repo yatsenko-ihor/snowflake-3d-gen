@@ -1,4 +1,5 @@
 import { loopRing, snowflakeStrokes } from './geometry.js'
+import { joinPolygons } from './polygons.js'
 
 function square([x1, y1], [x2, y2], width) {
     const length = Math.hypot(x2 - x1, y2 - y1) || 0.0001
@@ -10,11 +11,15 @@ function square([x1, y1], [x2, y2], width) {
     )
 }
 
+const triangle = (points) =>
+    `polygon([${points.map(([x, y]) => `[${x.toFixed(4)}, ${y.toFixed(4)}]`).join(', ')}]);`
+
 // OpenSCAD code: 2D primitives in a union, then linear_extrude
 export function generateSCAD(params) {
-    const parts = snowflakeStrokes(params).flatMap(({ points, width }) =>
-        points.slice(1).map((point, i) => square(points[i], point, width))
-    )
+    const parts = snowflakeStrokes(params).flatMap(({ points, width }) => [
+        ...points.slice(1).map((point, i) => square(points[i], point, width)),
+        ...joinPolygons(points, width).map(triangle),
+    ])
     const ring = loopRing(params)
     if (ring)
         parts.push(

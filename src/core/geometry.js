@@ -112,24 +112,6 @@ export function snowflakeStrokes(params) {
     return strokes
 }
 
-// width and height of the whole ornament
-export function modelSize(params) {
-    const xs = []
-    const ys = []
-    for (const { points, width } of snowflakeStrokes(params))
-        for (const [x, y] of points) {
-            xs.push(x - width / 2, x + width / 2)
-            ys.push(y - width / 2, y + width / 2)
-        }
-    const ring = loopRing(params)
-    if (ring) {
-        xs.push(ring.x - ring.outerR, ring.x + ring.outerR)
-        ys.push(ring.y - ring.outerR, ring.y + ring.outerR)
-    }
-    const span = (values) => Math.max(...values) - Math.min(...values)
-    return [span(xs), span(ys)]
-}
-
 // centre and radii of the hanger ring, or null
 export function loopRing(params) {
     if (!params.loopEnabled) return null

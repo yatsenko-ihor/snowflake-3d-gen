@@ -10,7 +10,9 @@ import snowflake from './methods/snowflake'
 import { generateSCAD } from './core/openscad'
 import { generatePolygons } from './core/polygons'
 import { polygonsToStl } from './core/model3d'
+import { generateSVG } from './core/svg'
 import { download } from './ui/download'
+import { renderPNG } from './ui/png'
 import { createMenu } from './ui/menu'
 import { createScreens } from './ui/screens'
 
@@ -49,4 +51,8 @@ createMenu(document.getElementById('export'), document.getElementById('export-li
     stl: () =>
         download(`${snowflake.name}.stl`, polygonsToStl(generatePolygons(state.params), state.params.height)),
     scad: () => download(`${snowflake.name}.scad`, generateSCAD(state.params)),
+    png: async () =>
+        download(`${snowflake.name}.png`, await renderPNG(state.params), 'image/png'),
+    svg: () =>
+        download(`${snowflake.name}.svg`, generateSVG(state.params), 'image/svg+xml'),
 })

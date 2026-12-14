@@ -2,6 +2,8 @@ export const dictionaries = {
     uk: {
         export: 'Експорт',
         forPrint: 'для друку',
+        picture: 'картинка',
+        forCut: 'для різання',
         controls: 'Параметри',
         shapes: 'Форми',
         branches: 'Гілки',
@@ -88,6 +90,8 @@ export const dictionaries = {
     en: {
         export: 'Export',
         forPrint: 'for printing',
+        picture: 'picture',
+        forCut: 'for cutting',
         controls: 'Controls',
         shapes: 'Shapes',
         branches: 'Branches',

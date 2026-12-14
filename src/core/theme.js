@@ -2,8 +2,8 @@ import { icon as drawIcon } from './icons.js'
 
 // Screen themes. Nothing here changes the exported model.
 export const themes = {
-    winter: { icon: 'snow', loopColor: '#e9c46a' },
-    christmas: { icon: 'tree', loopColor: '#f2c14e' },
+    winter: { icon: 'snow', loopColor: '#e9c46a', background: ['#1d2f5c', '#070b1a'] },
+    christmas: { icon: 'tree', loopColor: '#f2c14e', background: ['#1c5a41', '#082319'] },
 }
 
 // the canvas reads the current colours from here

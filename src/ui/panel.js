@@ -3,9 +3,10 @@ import {
     addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
     removeBranch, setExample, setFormula, setMode, withShape,
 } from '../core/editor.js'
-import { branchPoints, formulaError, MIN_WIDTH, modelSize, snowflakeStrokes } from '../core/geometry.js'
+import { branchPoints, formulaError, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
+import { modelSize } from '../core/polygons.js'
 import { formulas, makeParams, presets } from '../core/presets.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
