@@ -1,3 +1,6 @@
+import './style.css'
+import { initThemes } from './core/theme'
+import { startSnowfall } from './ui/snowfall'
 import { ctx, clear } from './core/canvas'
 import { Engine } from './core/engine'
 import { buildGUI } from './core/gui'
@@ -8,6 +11,9 @@ import { generatePolygonsForCustom } from './core/polygons'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter'
+
+initThemes(document.getElementById('theme-switch'))
+startSnowfall(document.getElementById('snow'))
 
 const methods = { snowflake: snowflake }
 
@@ -66,7 +72,7 @@ function renderPreviewFromPolygons(polygons) {
     const outlines = polygons.flatMap((p) => (p.hole ? [p, p.hole] : [p]))
     const svgParts = outlines.map((poly) => {
         const points = poly.map((p) => `${p[0]},${p[1]}`).join(' ')
-        return `<polygon points="${points}" fill="none" stroke="#1f2937" stroke-width="0.8" />`
+        return `<polygon points="${points}" fill="none" stroke="currentColor" stroke-width="0.8" />`
     })
     visual.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" style="width:100%;height:100%">${svgParts.join(
         ''
@@ -88,7 +94,6 @@ function ensureThree() {
     )
 
     threeScene = new THREE.Scene()
-    threeScene.background = new THREE.Color(0xf8fafc)
 
     threeCamera = new THREE.PerspectiveCamera(
         45,

@@ -94,9 +94,6 @@ export function buildGUI(engine, methods) {
                             bFolder.domElement || bFolder._ul || null
                         if (folderEl2) {
                             const ta = document.createElement('textarea')
-                            ta.style.width = '100%'
-                            ta.style.height = '64px'
-                            ta.style.marginTop = '6px'
                             ta.placeholder =
                                 'parametric: expression as "exprX,exprY" using t; y=f(x): expression using x'
                             ta.value = obj.formula || ''
@@ -138,31 +135,17 @@ export function buildGUI(engine, methods) {
                             bFolder.domElement || bFolder._ul || null
                         if (folderEl) {
                             const btnWrap = document.createElement('div')
-                            btnWrap.style.display = 'flex'
-                            btnWrap.style.gap = '6px'
-                            btnWrap.style.marginTop = '6px'
+                            btnWrap.className = 'branch-order'
 
                             const upBtn = document.createElement('button')
                             upBtn.type = 'button'
                             upBtn.textContent = '↑'
                             upBtn.title = 'Move branch up'
-                            upBtn.style.width = '36px'
-                            upBtn.style.background = '#e5e7eb'
-                            upBtn.style.color = '#000'
-                            upBtn.style.border = '1px solid #cbd5e1'
-                            upBtn.style.borderRadius = '4px'
-                            upBtn.style.padding = '4px 6px'
 
                             const downBtn = document.createElement('button')
                             downBtn.type = 'button'
                             downBtn.textContent = '↓'
                             downBtn.title = 'Move branch down'
-                            downBtn.style.width = '36px'
-                            downBtn.style.background = '#e5e7eb'
-                            downBtn.style.color = '#000'
-                            downBtn.style.border = '1px solid #cbd5e1'
-                            downBtn.style.borderRadius = '4px'
-                            downBtn.style.padding = '4px 6px'
 
                             btnWrap.appendChild(upBtn)
                             btnWrap.appendChild(downBtn)

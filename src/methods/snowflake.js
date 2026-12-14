@@ -1,4 +1,5 @@
 import { loopGeometry } from '../core/loop.js'
+import { theme } from '../core/theme.js'
 
 export default {
     name: 'Snowflake',
@@ -76,7 +77,7 @@ export default {
 
                 // draw outer filled circle, then punch hole using composite operation
                 ctx.save()
-                ctx.fillStyle = p.color
+                ctx.fillStyle = theme.loopColor
                 ctx.beginPath()
                 ctx.arc(cx, cy, outerR, 0, Math.PI * 2)
                 ctx.fill()
@@ -85,6 +86,24 @@ export default {
                 ctx.beginPath()
                 ctx.arc(cx, cy, innerR, 0, Math.PI * 2)
                 ctx.fill()
+                ctx.restore()
+
+                // the thread is on screen only, it is not a part of the model
+                const top = loop.offset + outerR
+                ctx.save()
+                ctx.strokeStyle = theme.loopColor
+                ctx.lineWidth = 1.2
+                ctx.globalAlpha = 0.6
+                ctx.beginPath()
+                ctx.moveTo(
+                    ex + top * Math.cos(baseAngle),
+                    ey + top * Math.sin(baseAngle)
+                )
+                ctx.lineTo(
+                    4000 * Math.cos(baseAngle),
+                    4000 * Math.sin(baseAngle)
+                )
+                ctx.stroke()
                 ctx.restore()
             }
             // place branches along the stem; allow per-branch distance if provided

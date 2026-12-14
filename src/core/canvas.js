@@ -10,7 +10,6 @@ addEventListener('resize', resize)
 
 export function clear() {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.fillStyle = '#0b1020'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.translate(canvas.width / 2, canvas.height / 2)
 }

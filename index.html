@@ -3,48 +3,57 @@
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Snowflake Lab</title>
 </head>
 
-<body>
+<body data-theme="winter">
+    <canvas id="snow" aria-hidden="true"></canvas>
     <canvas id="c"></canvas>
-    <div style="position:fixed;left:16px;top:16px;z-index:50;display:flex;gap:8px;">
-        <button id="render-scad">OpenSCAD Render</button>
-        <button id="export-stl">Export STL</button>
-        <button id="download-scad">Export SCAD</button>
-        <button id="close-scad-top">Snowflake Design</button>
+    <div class="garland" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
 
-    <div id="scad-panel"
-        style="display:none;position:fixed;left:0;right:0;bottom:0;top:0;background:#f6f8fa;z-index:9999;padding:0;margin:0;box-sizing:border-box;">
-        <div style="display:flex;height:100vh">
-            <div
-                style="flex:1;display:flex;flex-direction:column;border-right:1px solid #ddd;background:white;min-height:0">
-                <div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee;align-items:center">
-                    <button id="tab-2d" aria-pressed="true">2D Preview</button>
-                    <button id="tab-3d" aria-pressed="false">3D Preview</button>
-                    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+    <header class="topbar">
+        <h1>Snowflake Lab<small>майстерня ялинкових прикрас</small></h1>
+        <div class="actions">
+            <button id="render-scad" class="primary">OpenSCAD Render</button>
+            <button id="export-stl">Export STL</button>
+            <button id="download-scad">Export SCAD</button>
+            <button id="close-scad-top" hidden>Snowflake Design</button>
+        </div>
+        <div id="theme-switch" class="segmented" role="group" aria-label="Тема"></div>
+    </header>
+
+    <div id="scad-panel" style="display:none">
+        <div class="scad-layout">
+            <section class="scad-preview">
+                <div class="scad-toolbar">
+                    <div class="segmented">
+                        <button id="tab-2d" aria-pressed="true">2D Preview</button>
+                        <button id="tab-3d" aria-pressed="false">3D Preview</button>
+                    </div>
+                    <div class="actions">
                         <button id="panel-export-stl">Export STL</button>
                         <button id="panel-download-scad">Export SCAD</button>
-                        <button id="panel-snowflake-design">Snowflake Design</button>
+                        <button id="panel-snowflake-design" class="primary">Snowflake Design</button>
                     </div>
                 </div>
-                <div id="scad-visual" style="flex:1;padding:8px;overflow:auto;">
+                <div id="scad-visual">
                     <!-- SVG preview will be injected here -->
                 </div>
-                <div id="scad-3d" style="display:none;flex:1;position:relative;background:#f8fafc">
-                    <canvas id="scad-3d-canvas" style="width:100%;height:100%;display:block"></canvas>
+                <div id="scad-3d" style="display:none">
+                    <canvas id="scad-3d-canvas"></canvas>
                 </div>
-            </div>
-            <div style="width:480px;padding:8px;display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;gap:8px;align-items:center;">
+            </section>
+            <section class="scad-source">
+                <div class="scad-toolbar">
                     <strong>OpenSCAD code</strong>
-                    <button id="copy-scad" style="margin-left:auto">Copy code</button>
+                    <button id="copy-scad">Copy code</button>
                 </div>
-                <textarea id="scad-code"
-                    style="flex:1;width:100%;resize:none;font-family:monospace;font-size:12px;padding:8px;"
-                    spellcheck="false"></textarea>
-            </div>
+                <textarea id="scad-code" spellcheck="false"></textarea>
+            </section>
         </div>
     </div>
     <script type="module" src="/src/main.js"></script>
