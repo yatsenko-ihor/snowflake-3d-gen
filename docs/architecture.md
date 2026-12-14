@@ -55,7 +55,7 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/ui/panel.js` | панель із вкладками «Форми», «Гілки», «Деталі» |
 | `src/ui/handles.js` | точки перетягування на canvas |
 | `src/ui/viewer3d.js` | 3D-прев'ю: камера, світло, сцени |
-| `src/ui/snowfall.js` | декоративний снігопад |
+| `src/ui/snowfall.js` | декоративний снігопад (картинки, які рухає CSS) |
 | `index.html`, `src/style.css` | статична розмітка та стилі |
 
 ## Стан і перемальовування

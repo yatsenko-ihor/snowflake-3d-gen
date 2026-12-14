@@ -1,9 +1,9 @@
 import './style.css'
 import { drawIcons } from './core/icons'
-import { initThemes } from './core/theme'
+import { initThemes, theme } from './core/theme'
 import { initLanguages } from './core/i18n'
 import { startSnowfall } from './ui/snowfall'
-import { canvas, ctx, clear, sheetQuery } from './core/canvas'
+import { canvas, ctx, clear, layout, sheetQuery } from './core/canvas'
 import { createGrowth } from './ui/growth'
 import { createHandles } from './ui/handles'
 import { createPanel } from './ui/panel'
@@ -39,13 +39,22 @@ const renderPanel = createPanel(document.getElementById('panel'), state)
 const drawHandles = createHandles(state)
 const growth = createGrowth(document.getElementById('grow'), canvas)
 
+// what the canvas shows now: it is drawn again only when this changes
+let drawn = ''
+
 function frame() {
-    const p = state.params
-    clear((armReach(p) + p.loopOffset + p.loopRadius) * 1.07)
+    requestAnimationFrame(frame)
     const progress = growth()
+    // the other screens cover the canvas
+    if ((document.body.dataset.screen ?? 'edit') !== 'edit') return
+    const p = state.params
+    const { area, key } = layout()
+    const next = `${key} ${progress} ${state.selected} ${theme.loopColor} ${JSON.stringify(p)}`
+    if (next === drawn) return
+    drawn = next
+    clear(area, (armReach(p) + p.loopOffset + p.loopRadius) * 1.07)
     snowflake.draw(ctx, p, progress)
     if (progress === 1 && !isCrystal(p)) drawHandles(ctx)
-    requestAnimationFrame(frame)
 }
 frame()
 
