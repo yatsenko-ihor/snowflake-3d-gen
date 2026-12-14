@@ -1,25 +1,29 @@
 import GUI from 'lil-gui'
-import { clear } from './canvas'
+import { t } from './i18n'
 
 export function buildGUI(engine, methods) {
-    const gui = new GUI()
+    const gui = new GUI({ title: t('controls') })
     const cfg = { method: Object.keys(methods)[0] }
 
     let paramsFolder
 
-    gui.add(cfg, 'method', Object.keys(methods)).onChange((name) => {
+    const methodCtrl = gui.add(cfg, 'method', Object.keys(methods))
+    methodCtrl.name(t('method')).onChange((name) => {
         engine.setMethod(methods[name])
         rebuildParams(methods[name])
     })
 
     function rebuildParams(method) {
         if (paramsFolder) paramsFolder.destroy()
-        paramsFolder = gui.addFolder('Parameters')
+        paramsFolder = gui.addFolder(t('parameters'))
 
         Object.entries(method.params).forEach(([k, v]) => {
+            // branchModes and branchFormulas are edited inside the branch folders
+            if (Array.isArray(v)) return
+
             // special handling for branch specs: show per-branch sliders
             if (k === 'branchSpec' && method.params.branchCount !== undefined) {
-                const branchesFolder = paramsFolder.addFolder('Branches')
+                const branchesFolder = paramsFolder.addFolder(t('branches'))
 
                 const defs = parseBranchSpecString(
                     method.params.branchSpec,
@@ -60,22 +64,26 @@ export function buildGUI(engine, methods) {
                     branchObjs.push(obj)
 
                     // create a folder per branch so controls stack vertically
-                    const bFolder = branchesFolder.addFolder(`Branch ${i + 1}`)
+                    const bFolder = branchesFolder.addFolder(`${t('branch')} ${i + 1}`)
                     const angleCtrl = bFolder
                         .add(obj, 'angle', 0, 90)
-                        .name('Angle')
+                        .name(t('angle'))
                     const lenCtrl = bFolder
                         .add(obj, 'len', 0.05, 1)
-                        .name('Length')
+                        .name(t('len'))
                     const distCtrl = bFolder
                         .add(obj, 'dist', 0, 1)
-                        .name('Offset')
+                        .name(t('dist'))
                     const thicknessCtrl = bFolder
                         .add(obj, 'thickness', 0.1, 3)
-                        .name('Thickness')
+                        .name(t('branchThickness'))
                     const modeCtrl = bFolder
-                        .add(obj, 'mode', ['line', 'param', 'y=f(x)'])
-                        .name('Mode')
+                        .add(obj, 'mode', {
+                            [t('line')]: 'line',
+                            param: 'param',
+                            'y=f(x)': 'y=f(x)',
+                        })
+                        .name(t('mode'))
 
                     function onChange() {
                         updateSpec()
@@ -95,7 +103,7 @@ export function buildGUI(engine, methods) {
                         if (folderEl2) {
                             const ta = document.createElement('textarea')
                             ta.placeholder =
-                                'parametric: expression as "exprX,exprY" using t; y=f(x): expression using x'
+                                t('formulaHint')
                             ta.value = obj.formula || ''
                             ta.addEventListener('input', () => {
                                 obj.formula = ta.value
@@ -107,21 +115,6 @@ export function buildGUI(engine, methods) {
                                     (b) => b.mode || 'line'
                                 )
                                 engine.setMethod(method)
-                                try {
-                                    clear()
-                                } catch (e) {}
-                                try {
-                                    if (
-                                        engine &&
-                                        engine.method &&
-                                        typeof engine.method.draw === 'function'
-                                    ) {
-                                        engine.method.draw(
-                                            engine.state,
-                                            engine.ctx
-                                        )
-                                    }
-                                } catch (e) {}
                             })
                             folderEl2.appendChild(ta)
                         }
@@ -140,12 +133,12 @@ export function buildGUI(engine, methods) {
                             const upBtn = document.createElement('button')
                             upBtn.type = 'button'
                             upBtn.textContent = '↑'
-                            upBtn.title = 'Move branch up'
+                            upBtn.title = t('moveUp')
 
                             const downBtn = document.createElement('button')
                             downBtn.type = 'button'
                             downBtn.textContent = '↓'
-                            downBtn.title = 'Move branch down'
+                            downBtn.title = t('moveDown')
 
                             btnWrap.appendChild(upBtn)
                             btnWrap.appendChild(downBtn)
@@ -197,22 +190,6 @@ export function buildGUI(engine, methods) {
 
                                 updateSpec()
                                 engine.setMethod(method)
-                                // redraw without changing GUI folder order
-                                try {
-                                    clear()
-                                } catch (e) {}
-                                try {
-                                    if (
-                                        engine &&
-                                        engine.method &&
-                                        typeof engine.method.draw === 'function'
-                                    ) {
-                                        engine.method.draw(
-                                            engine.state,
-                                            engine.ctx
-                                        )
-                                    }
-                                } catch (e) {}
                             }
 
                             upBtn.addEventListener('click', () => {
@@ -233,12 +210,14 @@ export function buildGUI(engine, methods) {
             if (k === 'branchCount') {
                 paramsFolder
                     .add(method.params, k, 1, 12, 1)
+                    .name(t(k))
                     .onChange(() => rebuildParams(method))
                 return
             }
 
             paramsFolder
                 .add(method.params, k)
+                .name(t(k))
                 .onChange(() => engine.setMethod(method))
         })
     }
@@ -289,4 +268,11 @@ export function buildGUI(engine, methods) {
 
     engine.setMethod(methods[cfg.method])
     rebuildParams(methods[cfg.method])
+
+    document.addEventListener('languagechange', () => {
+        gui.title(t('controls'))
+        methodCtrl.name(t('method'))
+        rebuildParams(methods[cfg.method])
+    })
+    return gui
 }

@@ -1,7 +1,7 @@
 // Screen themes. Nothing here changes the exported model.
 export const themes = {
-    winter: { label: 'Зимова ніч', loopColor: '#e9c46a' },
-    christmas: { label: 'Різдво', loopColor: '#f2c14e' },
+    winter: { icon: '❄️', loopColor: '#e9c46a' },
+    christmas: { icon: '🎄', loopColor: '#f2c14e' },
 }
 
 // the canvas reads the current colours from here
@@ -19,11 +19,14 @@ function applyTheme(name) {
 }
 
 export function initThemes(switcher) {
-    for (const [id, { label }] of Object.entries(themes)) {
+    for (const [id, { icon }] of Object.entries(themes)) {
         const button = document.createElement('button')
         button.type = 'button'
         button.dataset.setTheme = id
-        button.textContent = label
+        button.dataset.i18nLabel = id
+        const name = document.createElement('span')
+        name.dataset.i18n = id
+        button.append(`${icon} `, name)
         button.addEventListener('click', () => applyTheme(id))
         switcher.append(button)
     }

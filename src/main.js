@@ -1,7 +1,8 @@
 import './style.css'
 import { initThemes } from './core/theme'
+import { initLanguages, t } from './core/i18n'
 import { startSnowfall } from './ui/snowfall'
-import { ctx, clear } from './core/canvas'
+import { ctx, clear, sheetQuery } from './core/canvas'
 import { Engine } from './core/engine'
 import { buildGUI } from './core/gui'
 
@@ -13,6 +14,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter'
 
 initThemes(document.getElementById('theme-switch'))
+initLanguages(document.getElementById('lang-switch'))
 startSnowfall(document.getElementById('snow'))
 
 const methods = { snowflake: snowflake }
@@ -21,11 +23,14 @@ const engine = new Engine(ctx)
 
 // хук очищення перед кожним кадром
 engine.update = function (t) {
-    clear()
+    const p = this.method?.params
+    clear(p ? p.length + p.loopOffset + p.loopRadius + 16 : 250)
     Engine.prototype.update.call(this, t)
 }
 
-buildGUI(engine, methods)
+const gui = buildGUI(engine, methods)
+// on a small screen the snowflake comes first
+if (sheetQuery.matches) gui.close()
 engine.update()
 
 // UI for OpenSCAD render
@@ -63,7 +68,7 @@ function renderPreviewFromPolygons(polygons) {
         })
     )
     if (!isFinite(minx)) {
-        visual.innerHTML = '<div style="padding:16px">No preview</div>'
+        visual.innerHTML = `<div style="padding:16px">${t('noPreview')}</div>`
         return
     }
     const w = maxx - minx || 1
@@ -142,6 +147,11 @@ function clearThree() {
 function render3D(polygons) {
     ensureThree()
     clearThree()
+    const width = visual3dCanvas.clientWidth || 1
+    const height = visual3dCanvas.clientHeight || 1
+    threeRenderer.setSize(width, height, false)
+    threeCamera.aspect = width / height
+    threeCamera.updateProjectionMatrix()
 
     const material = new THREE.MeshStandardMaterial({
         color: 0xffffff,
@@ -180,7 +190,9 @@ function render3D(polygons) {
     const maxDim = Math.max(size.x, size.y, size.z)
     const fit = 300 / (maxDim || 1)
     threeMeshGroup.scale.set(fit, fit, fit)
-    threeCamera.position.set(0, -300, 400)
+    // step back on a portrait screen so that the sides stay visible
+    const back = Math.max(1, 1 / threeCamera.aspect)
+    threeCamera.position.set(0, -300 * back, 400 * back)
     threeCamera.lookAt(new THREE.Vector3(0, 0, 0))
 }
 
@@ -200,7 +212,7 @@ btn?.addEventListener('click', () => {
         scadCode.value = `// OpenSCAD export not implemented for ${method.name}`
         panel.style.display = 'block'
         visual.innerHTML =
-            '<div style="padding:16px">Preview not available for this method</div>'
+            `<div style="padding:16px">${t('noPreview')}</div>`
     }
 })
 
@@ -227,8 +239,8 @@ tab3d?.addEventListener('click', () => {
 copyBtn?.addEventListener('click', async () => {
     if (!scadCode.value) return
     await navigator.clipboard.writeText(scadCode.value)
-    copyBtn.textContent = 'Copied'
-    setTimeout(() => (copyBtn.textContent = 'Copy code'), 1200)
+    copyBtn.textContent = t('copied')
+    setTimeout(() => (copyBtn.textContent = t('copy')), 1200)
 })
 
 // Download SCAD file

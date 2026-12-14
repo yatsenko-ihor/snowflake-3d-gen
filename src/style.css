@@ -51,6 +51,11 @@ body {
 }
 
 #c {
+    width: 100%;
+    height: 100%;
+}
+
+#c {
     filter: drop-shadow(0 0 7px var(--glow));
 }
 
@@ -121,9 +126,15 @@ button.primary,
     font-weight: 600;
 }
 
-.segmented {
+.segmented,
+.switches {
     display: flex;
     gap: 4px;
+}
+
+.switches {
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 /* parameters panel (lil-gui) */
@@ -314,4 +325,93 @@ body[data-theme='christmas'] .topbar {
     border: 1px solid var(--line);
     border-radius: 10px;
     font: 12px ui-monospace, Menlo, monospace;
+}
+
+@media (pointer: coarse) {
+    button {
+        min-height: 40px;
+    }
+
+    /* smaller text makes iOS zoom in on focus */
+    .lil-gui textarea,
+    #scad-code {
+        font-size: 16px;
+    }
+}
+
+/* small screens: compact header */
+@media (max-width: 900px), (max-height: 500px) {
+    .topbar {
+        top: max(10px, env(safe-area-inset-top));
+        left: 10px;
+        gap: 8px;
+    }
+
+    h1 {
+        font-size: 18px;
+    }
+
+    h1 small {
+        display: none;
+    }
+
+    button {
+        padding: 6px 11px;
+    }
+
+    .switches span {
+        display: none;
+    }
+
+    body[data-theme='christmas'] .topbar {
+        top: 30px;
+    }
+}
+
+@media (max-width: 600px) {
+    .topbar .actions button {
+        font-size: 12px;
+        padding: 6px 9px;
+    }
+}
+
+/* phones and upright tablets: the panel is a bottom sheet */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 600px) {
+    .topbar {
+        right: 10px;
+    }
+
+    body[data-theme] .lil-gui.lil-root {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 45dvh;
+        padding-bottom: env(safe-area-inset-bottom);
+        border-radius: 14px 14px 0 0;
+    }
+
+    .lil-gui.lil-root > .lil-title {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        min-height: 44px;
+        line-height: 44px;
+        background: var(--surface);
+    }
+
+    #scad-panel {
+        padding: 8px;
+    }
+
+    .scad-layout {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .scad-source {
+        width: 100%;
+        height: 35%;
+    }
 }
