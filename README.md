@@ -109,6 +109,8 @@ Math.sin(x*0.2)*10
 | --- | --- |
 | STL | `Snowflake.stl` (ASCII), для друку |
 | SCAD | `Snowflake.scad` |
+| PNG | `Snowflake.png`, 2000 × 2000, на тлі поточної теми |
+| SVG | `Snowflake.svg`, чорний суцільний контур у міліметрах, для різання |
 
 ## Відомі обмеження
 

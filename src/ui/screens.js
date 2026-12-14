@@ -1,17 +1,14 @@
 // The three screens under the common header: editor, 2D preview, 3D preview
 import { t } from '../core/i18n.js'
 import { generateSCAD } from '../core/openscad.js'
-import { generatePolygons } from '../core/polygons.js'
+import { bounds, generatePolygons } from '../core/polygons.js'
 import { createViewer } from './viewer3d.js'
 
 const $ = (id) => document.getElementById(id)
 
 function svgPreview(polygons) {
-    const xs = polygons.flatMap((p) => p.map(([x]) => x))
-    const ys = polygons.flatMap((p) => p.map(([, y]) => y))
-    const [minX, minY] = [Math.min(...xs), Math.min(...ys)]
-    const width = Math.max(...xs) - minX
-    const height = Math.max(...ys) - minY
+    const [minX, minY, maxX, maxY] = bounds(polygons)
+    const [width, height] = [maxX - minX, maxY - minY]
     const pad = width * 0.02
     const outlines = polygons.flatMap((p) => (p.hole ? [p, p.hole] : [p]))
     const shapes = outlines

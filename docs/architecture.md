@@ -36,6 +36,8 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/main.js` | складання застосунку, спільний `state`, цикл кадрів, меню експорту |
 | `src/ui/screens.js` | екрани «Редактор», «2D», «3D» під спільною шапкою |
 | `src/ui/menu.js`, `download.js` | випадне меню та збереження файлу |
+| `src/core/svg.js`, `union.js` | SVG для різання: об'єднання прямокутників в один контур |
+| `src/ui/png.js` | картинка PNG на тлі теми |
 | `src/core/icons.js` | власні SVG-іконки; емодзі в інтерфейсі не використовуємо (перевіряє тест) |
 | `src/core/geometry.js` | формули, лінії сніжинки, кільце вушка |
 | `src/core/loop.js` | розміри та кріплення вушка |

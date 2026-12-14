@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MIN_WIDTH, modelSize, snowflakeStrokes } from '../src/core/geometry.js'
+import { MIN_WIDTH, snowflakeStrokes } from '../src/core/geometry.js'
 import { generateSCAD } from '../src/core/openscad.js'
+import { modelSize } from '../src/core/polygons.js'
 import { makeParams, presets } from '../src/core/presets.js'
 import { params } from './helpers.js'
 
