@@ -370,11 +370,17 @@ body[data-theme='christmas'] .formula-help code {
     position: fixed;
     top: calc(var(--header-bottom, 62px) + 12px);
     left: 16px;
-    z-index: 30;
+    z-index: 45; /* above the preview screens */
 }
 
-body:not([data-screen='edit']) #grow {
+body[data-screen='2d'] #grow {
     display: none;
+}
+
+/* inside the preview box */
+body[data-screen='3d'] #grow {
+    top: calc(var(--header-bottom, 62px) + 24px);
+    left: 24px;
 }
 
 /* parameters panel */

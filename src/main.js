@@ -39,6 +39,8 @@ const renderPanel = createPanel(document.getElementById('panel'), state)
 const drawHandles = createHandles(state)
 const growth = createGrowth(document.getElementById('grow'), canvas)
 
+const screens = createScreens(state)
+
 // what the canvas shows now: it is drawn again only when this changes
 let drawn = ''
 
@@ -46,7 +48,7 @@ function frame() {
     requestAnimationFrame(frame)
     const progress = growth()
     // the other screens cover the canvas
-    if ((document.body.dataset.screen ?? 'edit') !== 'edit') return
+    if (document.body.dataset.screen !== 'edit') return screens.grow(progress)
     const p = state.params
     const { area, key } = layout()
     const next = `${key} ${progress} ${state.selected} ${theme.loopColor} ${JSON.stringify(p)}`
@@ -57,8 +59,6 @@ function frame() {
     if (progress === 1 && !isCrystal(p)) drawHandles(ctx)
 }
 frame()
-
-createScreens(state)
 
 createMenu(document.getElementById('export'), document.getElementById('export-list'), {
     stl: () =>

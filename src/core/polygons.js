@@ -55,6 +55,38 @@ export function modelSize(params) {
     return [maxX - minX, maxY - minY]
 }
 
+// The snowflake cut into short pieces for the 3D growth: each with the distance
+// from the centre, along the lines, at which it is complete. Sorted by it.
+export function growthPieces(params, step = 1.5) {
+    const pieces = []
+    for (const { start, points, width } of snowflakeStrokes(params)) {
+        let travelled = start
+        const reached = [travelled]
+        for (let i = 1; i < points.length; i++) {
+            const [ax, ay] = points[i - 1]
+            const [bx, by] = points[i]
+            const length = Math.hypot(bx - ax, by - ay)
+            // a hair less: rounding must not add a piece
+            const count = Math.max(1, Math.ceil(length / step - 1e-6))
+            const at = (k) => [ax + ((bx - ax) * k) / count, ay + ((by - ay) * k) / count]
+            for (let k = 1; k <= count; k++)
+                pieces.push({
+                    at: travelled + (length * k) / count,
+                    polygon: segmentPolygon(at(k - 1), at(k), width),
+                })
+            travelled += length
+            reached.push(travelled)
+        }
+        // the triangles of the bends appear with their points
+        for (const polygon of joinPolygons(points, width)) {
+            const [x, y] = polygon[0]
+            const i = points.findIndex((p) => p[0] === x && p[1] === y)
+            pieces.push({ at: reached[i], polygon })
+        }
+    }
+    return pieces.sort((a, b) => a.at - b.at)
+}
+
 // Polygons for the 2D/3D preview and the STL export
 export function generatePolygons(params) {
     const polygons = snowflakeStrokes(params).flatMap(({ points, width }) => [

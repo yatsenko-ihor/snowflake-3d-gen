@@ -116,7 +116,53 @@ export function createViewer(container, canvas) {
     const ornament = new THREE.Group()
     scene.add(ornament)
 
+    // the model on display, and its copy in pieces while it grows
+    let shown = null
+    let growing = null
+
+    // short plain pieces in one mesh: a part of it is the snowflake half grown
+    function buildGrowth(pieces) {
+        const { center, height } = shown
+        const ends = []
+        let count = 0
+        const parts = pieces.map(({ polygon }) => {
+            const geometry = new THREE.ExtrudeGeometry(toShape(polygon), {
+                depth: height,
+                bevelEnabled: false,
+            })
+            geometry.translate(-center.x, -center.y, -height / 2)
+            geometry.rotateX(Math.PI)
+            ends.push((count += geometry.attributes.position.count))
+            return geometry
+        })
+        const mesh = new THREE.Mesh(mergeGeometries(parts), material)
+        for (const part of parts) part.dispose()
+        mesh.castShadow = true
+        ornament.add(mesh)
+        return { mesh, ends, pieces }
+    }
+
+    // progress 0..1; `makePieces` is called once per shown model
+    function grow(progress, makePieces) {
+        if (!shown) return
+        const running = progress < 1
+        if (!running && !growing) return
+        if (running) growing ??= buildGrowth(makePieces())
+        // the finished mesh has the bevel, the loop and the thread
+        for (const child of ornament.children) child.visible = !running
+        renderer.shadowMap.needsUpdate = true
+        if (!growing) return
+        growing.mesh.visible = running
+        if (!running) return
+        const { pieces, ends, mesh } = growing
+        const reached = progress * pieces[pieces.length - 1].at
+        let done = 0
+        while (done < pieces.length && pieces[done].at <= reached) done++
+        mesh.geometry.setDrawRange(0, done ? ends[done - 1] : 0)
+    }
+
     function clear() {
+        growing = shown = null
         for (const child of [...ornament.children]) {
             ornament.remove(child)
             child.geometry.dispose()
@@ -156,6 +202,7 @@ export function createViewer(container, canvas) {
         ornament.add(mesh)
         ornament.scale.setScalar(scale)
         renderer.shadowMap.needsUpdate = true
+        shown = { center, height, mesh }
 
         const loop = polygons.find((polygon) => polygon.hole)
         if (loop) {
@@ -250,6 +297,7 @@ export function createViewer(container, canvas) {
 
     return {
         show,
+        grow,
         view,
         fit,
         zoom,
