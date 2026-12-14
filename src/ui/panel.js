@@ -1,0 +1,216 @@
+// The parameters panel: three tabs over the shared state
+import {
+    addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
+    removeBranch, setExample, setFormula, setMode, withShape,
+} from '../core/editor.js'
+import { branchPoints, formulaError, snowflakeStrokes } from '../core/geometry.js'
+import { t } from '../core/i18n.js'
+import { formulas, makeParams, presets } from '../core/presets.js'
+
+// [slider min, slider max, step]; branch values are also clamped to `limits`
+const fields = {
+    angle: [...limits.angle, 1],
+    len: [...limits.len, 0.01],
+    dist: [...limits.dist, 0.01],
+    branchThickness: [...limits.thickness, 0.1],
+    length: [50, 400, 5],
+    thickness: [0.5, 10, 0.5],
+    stemThickness: [0.1, 3, 0.1],
+    rotationStep: [15, 180, 5],
+    loopRadius: [4, 20, 1],
+    loopOffset: [0, 30, 1],
+}
+// the number box accepts more than the slider, down to these values
+const minimum = { length: 10, thickness: 0.1, stemThickness: 0.1, rotationStep: 5, loopRadius: 1, loopOffset: 0 }
+const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
+
+const pressed = (on) => `aria-pressed="${on}"`
+const button = (attrs, key) => `<button type="button" ${attrs}>${t(key)}</button>`
+
+function row(key, value) {
+    const [min, max, step] = fields[key]
+    return `<div class="field"><span>${t(key)}</span><div>
+        <button type="button" data-step="${-step}" aria-label="${t(key)} −">−</button>
+        <input type="range" data-field="${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${t(key)}">
+        <button type="button" data-step="${step}" aria-label="${t(key)} +">+</button>
+        <input type="number" data-field="${key}" step="${step}" value="${value}" aria-label="${t(key)}">
+    </div></div>`
+}
+
+function thumbnail(strokes, box, width) {
+    const lines = strokes
+        .map((s) => `<polyline points="${s.points.join(' ')}" stroke-width="${width ?? s.width * 3}"/>`)
+        .join('')
+    return `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-linecap="round">${lines}</svg>`
+}
+
+function shapesTab() {
+    const cards = Object.keys(presets).map((name) => {
+        const strokes = snowflakeStrokes({ ...makeParams(name), loopEnabled: false })
+        return `<button type="button" data-preset="${name}">${thumbnail(strokes, '-250 -250 500 500')}${t(name)}</button>`
+    })
+    return `<div class="cards">${cards.join('')}</div>
+        <div class="pair">${button('data-random', 'random')}${button('data-reset', 'reset')}</div>`
+}
+
+function errorText(params, branch) {
+    const error = formulaError(params, branch)
+    if (!error) return ''
+    const variables = branch.mode === 'param' ? 't, L, blen, Math.*' : 'x, t, L, blen, Math.*'
+    return t(error.key).replace('{detail}', error.detail).replace('{variables}', variables)
+}
+
+function formulaEditor(params, branch) {
+    const size = 100
+    const examples = Object.entries(formulas).map(([name, [mode, formula]]) => {
+        const sample = { len: size / params.length, mode, formula }
+        const points = branchPoints(params, sample)
+        const box = `${-size * 0.15} ${-size * 0.55} ${size * 1.3} ${size * 1.1}`
+        return `<button type="button" data-example="${name}">${thumbnail([{ points }], box, 3)}${t(name)}</button>`
+    })
+    return `<p class="hint">${t(branch.mode === 'param' ? 'hintParam' : 'hintFunction')}</p>
+        <textarea data-formula spellcheck="false" autocapitalize="off" aria-label="${t('formula')}"></textarea>
+        <p class="error" role="status"></p>
+        <p class="hint">${t('examples')}</p>
+        <div class="cards small">${examples.join('')}</div>
+        ${button('data-all class="wide"', 'applyAll')}`
+}
+
+function branchTab({ params, selected }) {
+    const branch = params.branches[selected]
+    const chips = params.branches.map((_, i) =>
+        `<button type="button" data-branch="${i}" ${pressed(i === selected)}>${i + 1}</button>`)
+    const icon = (attrs, key, glyph) =>
+        `<button type="button" ${attrs} title="${t(key)}" aria-label="${t(key)}">${glyph}</button>`
+    const modes = [['line', t('line')], ['param', 'param'], ['y=f(x)', 'y=f(x)']].map(
+        ([mode, name]) => `<button type="button" data-mode="${mode}" ${pressed(branch.mode === mode)}>${name}</button>`)
+    return `<div class="chips">${chips.join('')}
+            ${icon('data-add', 'addBranch', '＋')}${icon('data-remove', 'removeBranch', '✕')}
+            ${icon('data-move="-1"', 'moveUp', '↑')}${icon('data-move="1"', 'moveDown', '↓')}</div>
+        ${row('angle', branch.angle)}${row('len', branch.len)}${row('dist', branch.dist)}
+        ${row('branchThickness', branch.thickness)}
+        <div class="field"><span>${t('mode')}</span><div class="choice">${modes.join('')}</div></div>
+        ${formulaEditor(params, branch)}`
+}
+
+function detailsTab({ params }) {
+    return `<h3>${t('arm')}</h3>
+        ${row('length', params.length)}${row('thickness', params.thickness)}
+        ${row('stemThickness', params.stemThickness)}${row('rotationStep', params.rotationStep)}
+        <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
+        <h3>${t('loop')}</h3>
+        <div class="choice">
+            <button type="button" data-loop="1" ${pressed(params.loopEnabled)}>${t('loopOn')}</button>
+            <button type="button" data-loop="0" ${pressed(!params.loopEnabled)}>${t('loopOff')}</button>
+        </div>
+        ${row('loopRadius', params.loopRadius)}${row('loopOffset', params.loopOffset)}`
+}
+
+const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], details: ['details', detailsTab] }
+
+export function createPanel(element, state) {
+    let scroll = 0
+
+    function render() {
+        const focus = focusSelector()
+        const body = element.querySelector('.panel-body')
+        scroll = body?.scrollTop ?? scroll
+        const names = Object.entries(tabs).map(([id, [key]]) =>
+            `<button type="button" role="tab" data-tab="${id}" ${pressed(state.tab === id)}>${t(key)}</button>`)
+        element.classList.toggle('collapsed', state.collapsed)
+        element.innerHTML = `<div class="tabs">${names.join('')}
+                <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${state.collapsed ? '▲' : '▼'}</button></div>
+            <div class="panel-body">${tabs[state.tab][1](state)}</div>`
+        const branch = state.params.branches[state.selected]
+        const textarea = element.querySelector('[data-formula]')
+        if (textarea) {
+            textarea.value = branch.formula
+            element.querySelector('.error').textContent = errorText(state.params, branch)
+        }
+        element.querySelector('.panel-body').scrollTop = scroll
+        if (focus) element.querySelector(focus)?.focus({ preventScroll: true })
+    }
+
+    // returns the value as it was stored
+    function setField(key, value) {
+        const branchKey = branchKeys[key]
+        if (branchKey) {
+            const branch = state.params.branches[state.selected]
+            return (branch[branchKey] = clamp(value, limits[branchKey]))
+        }
+        return (state.params[key] = Math.max(minimum[key], value))
+    }
+
+    // a finished edit shows what was stored, not what was typed
+    element.addEventListener('change', (e) => {
+        const input = e.target
+        if (!input.dataset.field) return
+        const key = input.dataset.field
+        const source = branchKeys[key] ? state.params.branches[state.selected] : state.params
+        const stored = input.value === '' ? source[branchKeys[key] ?? key] : setField(key, Number(input.value))
+        for (const other of input.parentElement.querySelectorAll('[data-field]'))
+            other.value = stored
+    })
+
+    // the panel is rebuilt as a whole, so put the keyboard focus back
+    function focusSelector() {
+        const active = document.activeElement
+        if (!element.contains(active) || active.tagName !== 'BUTTON') return null
+        const data = [...active.attributes].filter((a) => a.name.startsWith('data-'))
+        if (!data.length) return null
+        return 'button' + data.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('')
+    }
+
+    element.addEventListener('input', (e) => {
+        const input = e.target
+        const branch = state.params.branches[state.selected]
+        if (input.matches('[data-formula]')) {
+            setFormula(branch, input.value)
+            // no re-render: the cursor stays in the text
+            for (const b of element.querySelectorAll('[data-mode]'))
+                b.setAttribute('aria-pressed', b.dataset.mode === branch.mode)
+            element.querySelector('.error').textContent = errorText(state.params, branch)
+        } else if (input.matches('[data-color]')) {
+            state.params.color = input.value
+        } else if (input.dataset.field && input.value !== '') {
+            setField(input.dataset.field, Number(input.value))
+            for (const other of input.parentElement.querySelectorAll('[data-field]'))
+                if (other !== input) other.value = input.value
+        }
+    })
+
+    element.addEventListener('click', (e) => {
+        const target = e.target.closest('button')
+        if (!target) return
+        const d = target.dataset
+        const { params, selected } = state
+        if (d.step) {
+            const number = target.parentElement.querySelector('input[type="number"]')
+            number.value = Math.round((Number(number.value) + Number(d.step)) * 100) / 100
+            number.dispatchEvent(new Event('change', { bubbles: true }))
+            return
+        }
+        if ('collapse' in d) state.collapsed = !state.collapsed
+        else if (d.tab) {
+            state.tab = d.tab
+            state.collapsed = false
+            scroll = 0
+            element.querySelector('.panel-body').scrollTop = 0
+        } else if (d.preset) state.replace(withShape(params, makeParams(d.preset)))
+        else if ('random' in d) state.replace(withShape(params, randomParams()))
+        else if ('reset' in d) state.replace(makeParams())
+        else if (d.branch) state.selected = Number(d.branch)
+        else if ('add' in d) state.selected = addBranch(params)
+        else if ('remove' in d) state.selected = removeBranch(params, selected)
+        else if (d.move) moveBranch(params, selected, Number(d.move))
+        else if (d.mode) setMode(params.branches[selected], d.mode)
+        else if (d.example) setExample(params.branches[selected], d.example)
+        else if ('all' in d) applyToAll(params, selected)
+        else if (d.loop) params.loopEnabled = d.loop === '1'
+        render()
+    })
+
+    document.addEventListener('languagechange', render)
+    render()
+    return render
+}

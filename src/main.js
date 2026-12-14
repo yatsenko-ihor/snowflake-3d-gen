@@ -3,12 +3,11 @@ import { initThemes } from './core/theme'
 import { initLanguages, t } from './core/i18n'
 import { startSnowfall } from './ui/snowfall'
 import { ctx, clear, sheetQuery } from './core/canvas'
-import { Engine } from './core/engine'
-import { buildGUI } from './core/gui'
-
+import { createHandles } from './ui/handles'
+import { createPanel } from './ui/panel'
 import snowflake from './methods/snowflake'
-import { generateSCADForCustom } from './core/openscad'
-import { generatePolygonsForCustom } from './core/polygons'
+import { generateSCAD } from './core/openscad'
+import { generatePolygons } from './core/polygons'
 import { polygonsToStl } from './core/model3d'
 import { createViewer } from './ui/viewer3d'
 
@@ -16,21 +15,29 @@ initThemes(document.getElementById('theme-switch'))
 initLanguages(document.getElementById('lang-switch'))
 startSnowfall(document.getElementById('snow'))
 
-const methods = { snowflake: snowflake }
-
-const engine = new Engine(ctx)
-
-// хук очищення перед кожним кадром
-engine.update = function (t) {
-    const p = this.method?.params
-    clear(p ? p.length + p.loopOffset + p.loopRadius + 16 : 250)
-    Engine.prototype.update.call(this, t)
+// shared by the panel and the drag handles
+const state = {
+    params: snowflake.params,
+    selected: 0,
+    tab: 'shape',
+    collapsed: sheetQuery.matches, // on a small screen the snowflake comes first
+    replace(params) {
+        this.params = snowflake.params = params
+        this.selected = 0
+    },
+    changed: () => renderPanel(),
 }
+const renderPanel = createPanel(document.getElementById('panel'), state)
+const drawHandles = createHandles(state)
 
-const gui = buildGUI(engine, methods)
-// on a small screen the snowflake comes first
-if (sheetQuery.matches) gui.close()
-engine.update()
+function frame() {
+    const p = state.params
+    clear(p.length + p.loopOffset + p.loopRadius + 16)
+    snowflake.draw(ctx)
+    drawHandles(ctx)
+    requestAnimationFrame(frame)
+}
+frame()
 
 // UI for OpenSCAD render
 const btn = document.getElementById('render-scad')
@@ -124,23 +131,12 @@ function bindViewerControls(viewer) {
 }
 
 btn?.addEventListener('click', () => {
-    const method = engine.method
-    if (!method) return
-    if (method.name === 'Snowflake') {
-        const scad = generateSCADForCustom(method.params)
-        scadCode.value = scad
-        panel.style.display = 'block'
-        const polys = generatePolygonsForCustom(method.params)
-        renderPreviewFromPolygons(polys)
-        // also render 3D preview when 3D tab active
-        if (tab3d && tab3d.getAttribute('aria-pressed') === 'true')
-            render3D(polys)
-    } else {
-        scadCode.value = `// OpenSCAD export not implemented for ${method.name}`
-        panel.style.display = 'block'
-        visual.innerHTML =
-            `<div style="padding:16px">${t('noPreview')}</div>`
-    }
+    scadCode.value = generateSCAD(snowflake.params)
+    panel.style.display = 'block'
+    const polys = generatePolygons(snowflake.params)
+    renderPreviewFromPolygons(polys)
+    // also render 3D preview when 3D tab active
+    if (tab3d && tab3d.getAttribute('aria-pressed') === 'true') render3D(polys)
 })
 
 tab2d?.addEventListener('click', () => {
@@ -155,12 +151,7 @@ tab3d?.addEventListener('click', () => {
     tab2d.setAttribute('aria-pressed', 'false')
     document.getElementById('scad-visual').style.display = 'none'
     document.getElementById('scad-3d').style.display = 'block'
-    // if already have code, render 3D from current method
-    const method = engine.method
-    if (method && method.name === 'Snowflake') {
-        const polys = generatePolygonsForCustom(method.params)
-        render3D(polys)
-    }
+    render3D(generatePolygons(snowflake.params))
 })
 
 copyBtn?.addEventListener('click', async () => {
@@ -172,20 +163,13 @@ copyBtn?.addEventListener('click', async () => {
 
 // Download SCAD file
 downloadScadBtn?.addEventListener('click', () => {
-    const method = engine.method
-    if (!method) return
-    let scad = ''
-    if (method.name === 'Snowflake') scad = generateSCADForCustom(method.params)
-    else
-        scad =
-            scadCode.value ||
-            `// OpenSCAD export not implemented for ${method.name}`
+    const scad = generateSCAD(snowflake.params)
 
     const blob = new Blob([scad], { type: 'text/plain' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${(method && method.name) || 'model'}.scad`
+    a.download = `${snowflake.name}.scad`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -223,15 +207,12 @@ document
 // Export STL from current Snowflake model using three.js extrusion
 const exportBtn = document.getElementById('export-stl')
 exportBtn?.addEventListener('click', () => {
-    const method = engine.method
-    if (!method || method.name !== 'Snowflake') return
-    const polys = generatePolygonsForCustom(method.params)
-    const stlString = polygonsToStl(polys)
+    const stlString = polygonsToStl(generatePolygons(snowflake.params))
     const blob = new Blob([stlString], { type: 'text/plain' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${method.name || 'model'}.stl`
+    a.download = `${snowflake.name}.stl`
     document.body.appendChild(a)
     a.click()
     a.remove()
