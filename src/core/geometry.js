@@ -79,6 +79,36 @@ export function stemPoints(params) {
     return points.map(([x, y]) => [x - x0, y - y0])
 }
 
+const distance = ([ax, ay], [bx, by]) => Math.hypot(bx - ax, by - ay)
+
+const pathLength = (points) =>
+    points.slice(1).reduce((sum, point, i) => sum + distance(points[i], point), 0)
+
+// the beginning of a line, `length` long
+function cut(points, length) {
+    const part = [points[0]]
+    for (let i = 1; i < points.length && length > 0; i++) {
+        const [ax, ay] = points[i - 1]
+        const [bx, by] = points[i]
+        const step = distance(points[i - 1], points[i])
+        const k = step > length ? length / step : 1
+        part.push([ax + (bx - ax) * k, ay + (by - ay) * k])
+        length -= step
+    }
+    return part
+}
+
+// The snowflake at the moment `progress` (0..1) of its growth: every line grows
+// at the same speed, a branch starts when the stem reaches it.
+export function grownStrokes(params, progress) {
+    const strokes = snowflakeStrokes(params)
+    if (progress >= 1) return strokes
+    const end = Math.max(...strokes.map((s) => s.start + pathLength(s.points)))
+    return strokes
+        .filter((s) => progress * end > s.start)
+        .map((s) => ({ ...s, points: cut(s.points, progress * end - s.start) }))
+}
+
 // position and direction at the fraction d (0..1) of the way along the stem
 export function stemAt(points, d) {
     const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]))
@@ -127,6 +157,7 @@ export function snowflakeStrokes(params) {
             }
         }
         strokes.push({
+            start: 0, // how far from the centre along the stem the line begins
             points: line.map(([x, y]) => toArm(angle, x, y)),
             width: lineWidth(params.thickness * params.stemThickness),
         })
@@ -142,7 +173,8 @@ export function snowflakeStrokes(params) {
                     sx + x * Math.cos(a) + side * y * Math.sin(a),
                     sy + x * Math.sin(a) - side * y * Math.cos(a),
                 ])
-                strokes.push({ points, width: lineWidth(params.thickness * branch.thickness) })
+                const width = lineWidth(params.thickness * branch.thickness)
+                strokes.push({ start: branch.dist * pathLength(stem), points, width })
             }
         }
     }

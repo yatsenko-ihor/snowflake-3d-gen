@@ -198,6 +198,19 @@ h1 .icon {
     color: var(--accent);
 }
 
+/* growth animation */
+
+#grow {
+    position: fixed;
+    top: calc(var(--header-bottom, 62px) + 12px);
+    left: 16px;
+    z-index: 30;
+}
+
+body:not([data-screen='edit']) #grow {
+    display: none;
+}
+
 /* parameters panel */
 
 #c {

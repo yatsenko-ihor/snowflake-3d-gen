@@ -1,4 +1,4 @@
-import { loopRing, snowflakeStrokes } from '../core/geometry.js'
+import { grownStrokes, loopRing } from '../core/geometry.js'
 import { makeParams } from '../core/presets.js'
 import { theme } from '../core/theme.js'
 
@@ -6,18 +6,19 @@ export default {
     name: 'Snowflake',
     params: makeParams(),
 
-    draw(ctx, params = this.params) {
+    // progress below 1 draws a moment of the growth, without the loop
+    draw(ctx, params = this.params, progress = 1) {
         ctx.strokeStyle = params.color
         ctx.lineCap = 'round'
         ctx.lineJoin = 'round'
-        for (const { points, width } of snowflakeStrokes(params)) {
+        for (const { points, width } of grownStrokes(params, progress)) {
             ctx.lineWidth = width
             ctx.beginPath()
             ctx.moveTo(...points[0])
             for (const point of points.slice(1)) ctx.lineTo(...point)
             ctx.stroke()
         }
-        const ring = loopRing(params)
+        const ring = progress >= 1 && loopRing(params)
         if (ring) drawLoop(ctx, ring)
     },
 }
