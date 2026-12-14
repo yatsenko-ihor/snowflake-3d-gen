@@ -3,7 +3,7 @@ import {
     addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
     removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
-import { branchPoints, formulaError, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
+import { branchPoints, formulaError, isCrystal, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { modelSize } from '../core/polygons.js'
@@ -20,11 +20,12 @@ const fields = {
     height: [1, 10, 0.5],
     stemThickness: [0.1, 3, 0.1],
     rotationStep: [15, 180, 5],
+    stickiness: [0.05, 1, 0.05],
     loopRadius: [2, 12, 0.5],
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rotationStep: 5, loopRadius: 1.5, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rotationStep: 5, stickiness: 0.05, loopRadius: 1.5, loopOffset: 0 }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
 
 const pressed = (on) => `aria-pressed="${on}"`
@@ -109,14 +110,26 @@ function branchTab({ params, selected }) {
         ${button('data-all class="wide"', 'applyAll')}`
 }
 
+function crystalTab({ params }) {
+    return `<p class="hint">${t('crystalHint')}</p>
+        <div class="pair">
+            <button type="button" data-crystal>${icon('dice')}${t('newCrystal')}</button>
+            <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>
+        ${row('stickiness', params.stickiness)}
+        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
+}
+
 function detailsTab({ params }) {
+    const crystalMode = isCrystal(params)
+    // the stem belongs to the branches method only
+    const stem = crystalMode ? '' : `<h3>${t('stem')}</h3>
+        ${modeChoice(params.stem)}
+        ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
-        ${row('stemThickness', params.stemThickness)}${row('rotationStep', params.rotationStep)}
+        ${crystalMode ? '' : row('stemThickness', params.stemThickness)}${row('rotationStep', params.rotationStep)}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
-        <h3>${t('stem')}</h3>
-        ${modeChoice(params.stem)}
-        ${formulaEditor(params, params.stem, stemExamples)}
+        ${stem}
         <h3>${t('loop')}</h3>
         <div class="choice">
             <button type="button" data-loop="1" ${pressed(params.loopEnabled)}>${t('loopOn')}</button>
@@ -129,6 +142,13 @@ function detailsTab({ params }) {
 }
 
 const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], details: ['details', detailsTab] }
+const crystalTabs = { shape: ['crystal', crystalTab], details: tabs.details }
+
+function methodChoice(params) {
+    const options = [['branches', 'rays'], ['dla', 'crystal']].map(
+        ([method, key]) => `<button type="button" data-method="${method}" ${pressed(params.method === method)}>${t(key)}</button>`)
+    return `<div class="choice method">${options.join('')}</div>`
+}
 
 export function createPanel(element, state) {
     let scroll = 0
@@ -141,12 +161,14 @@ export function createPanel(element, state) {
         const focus = focusSelector()
         const body = element.querySelector('.panel-body')
         scroll = body?.scrollTop ?? scroll
-        const names = Object.entries(tabs).map(([id, [key]]) =>
+        const shown = isCrystal(state.params) ? crystalTabs : tabs
+        if (!shown[state.tab]) state.tab = 'shape'
+        const names = Object.entries(shown).map(([id, [key]]) =>
             `<button type="button" role="tab" data-tab="${id}" ${pressed(state.tab === id)}>${t(key)}</button>`)
         element.classList.toggle('collapsed', state.collapsed)
-        element.innerHTML = `<div class="tabs">${names.join('')}
+        element.innerHTML = `${methodChoice(state.params)}<div class="tabs">${names.join('')}
                 <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${icon(state.collapsed ? 'chevronUp' : 'chevronDown')}</button></div>
-            <div class="panel-body">${tabs[state.tab][1](state)}</div>`
+            <div class="panel-body">${shown[state.tab][1](state)}</div>`
         const textarea = element.querySelector('[data-formula]')
         if (textarea) {
             textarea.value = edited().formula
@@ -163,7 +185,8 @@ export function createPanel(element, state) {
             const branch = state.params.branches[state.selected]
             return (branch[branchKey] = clamp(value, limits[branchKey]))
         }
-        const stored = Math.max(minimum[key], value)
+        let stored = Math.max(minimum[key], value)
+        if (key === 'stickiness') stored = Math.min(1, stored)
         if (key === 'diameter') state.params.length = stored / 2
         else state.params[key] = stored
         return stored
@@ -237,7 +260,9 @@ export function createPanel(element, state) {
             element.querySelector('.panel-body').scrollTop = 0
         } else if (d.preset) state.replace(withShape(params, makeParams(d.preset)))
         else if ('random' in d) state.replace(withShape(params, randomParams()))
-        else if ('reset' in d) state.replace(makeParams())
+        else if ('reset' in d) state.replace({ ...makeParams(), method: params.method })
+        else if (d.method) params.method = d.method
+        else if ('crystal' in d) params.seed = 1 + Math.floor(Math.random() * 1e9)
         else if (d.branch) state.selected = Number(d.branch)
         else if ('add' in d) state.selected = addBranch(params)
         else if ('remove' in d) state.selected = removeBranch(params, selected)

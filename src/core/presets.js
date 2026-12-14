@@ -30,6 +30,9 @@ export const presets = {
 export function makeParams(name = 'classic') {
     const preset = presets[name]
     return {
+        method: 'branches', // or 'dla': a random crystal
+        seed: 1, // which crystal
+        stickiness: 1, // 0.05..1: the higher, the more airy the crystal
         length: 50, // arm, mm: half of the diameter
         height: 3, // printed height, mm
         thickness: preset.thickness,

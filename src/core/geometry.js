@@ -1,5 +1,6 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
 // All lengths are millimetres.
+import { crystal } from './dla.js'
 import { loopGeometry } from './loop.js'
 
 const SAMPLES = 24
@@ -128,8 +129,63 @@ export const toArm = (angle, x, y) => [
     x * Math.sin(angle) + y * Math.cos(angle),
 ]
 
+export const isCrystal = (params) => params.method === 'dla'
+
+function crystalOf(params) {
+    const width = lineWidth(params.thickness)
+    // a big crystal needs longer links, or it takes too many particles
+    const step = Math.max(width * 1.4, params.length / 20)
+    return crystal({
+        seed: params.seed,
+        stickiness: params.stickiness,
+        arms: armCount(params),
+        step,
+        // the outermost particle and half a line make up the radius
+        radius: Math.max(step, params.length - step),
+    })
+}
+
+function crystalStrokes(params) {
+    const { lines, step, top } = crystalOf(params)
+    const width = lineWidth(params.thickness)
+    const strokes = []
+    const seen = new Set()
+    for (let arm = 0; arm < armCount(params); arm++) {
+        const angle = (arm * params.rotationStep * Math.PI) / 180 - Math.PI / 2
+        for (const { depth, points } of lines) {
+            const turned = points.map(([x, y]) => toArm(angle, x, y))
+            // lines on a mirror axis come twice
+            const key = turned.flat().map((v) => v.toFixed(3)).join()
+            if (seen.has(key)) continue
+            seen.add(key)
+            strokes.push({ start: depth * step, points: turned, width })
+        }
+    }
+    // the loop may sit above the crystal: a straight neck reaches up to it
+    if (params.loopEnabled) {
+        const { offset, outerR, innerR } = loopGeometry(params)
+        const end = crystalTop(params) + offset - (outerR + innerR) / 2
+        if (end > top)
+            strokes.push({ start: top, points: [[0, -top], [0, -end]], width })
+    }
+    return strokes
+}
+
+// how high the crystal reaches above its centre
+function crystalTop(params) {
+    const { lines } = crystalOf(params)
+    let top = 0
+    for (let arm = 0; arm < armCount(params); arm++) {
+        const angle = (arm * params.rotationStep * Math.PI) / 180 - Math.PI / 2
+        for (const { points } of lines)
+            for (const [x, y] of points) top = Math.max(top, -toArm(angle, x, y)[1])
+    }
+    return top
+}
+
 // how far the arm with the loop reaches from the centre
 export function armReach(params) {
+    if (isCrystal(params)) return Math.max(params.length, crystalOf(params).reach)
     return Math.max(params.length, ...stemPoints(params).map(([x, y]) => Math.hypot(x, y)))
 }
 
@@ -141,6 +197,7 @@ export function armCount(params) {
 // Every line of the snowflake as { points, width }. The first arm points up
 // and carries the loop; y grows downwards, as on the screen.
 export function snowflakeStrokes(params) {
+    if (isCrystal(params)) return crystalStrokes(params)
     const step = (params.rotationStep * Math.PI) / 180
     const strokes = []
     const stem = stemPoints(params)
@@ -185,6 +242,8 @@ export function snowflakeStrokes(params) {
 export function loopRing(params) {
     if (!params.loopEnabled) return null
     const { offset, outerR, innerR } = loopGeometry(params)
+    if (isCrystal(params))
+        return { x: 0, y: -(crystalTop(params) + offset), outerR, innerR }
     const end = stemAt(stemPoints(params), 1)
     const [x, y] = toArm(
         -Math.PI / 2,
