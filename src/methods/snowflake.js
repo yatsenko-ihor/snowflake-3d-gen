@@ -1,3 +1,5 @@
+import { loopGeometry } from '../core/loop.js'
+
 export default {
     name: 'Snowflake',
 
@@ -53,34 +55,24 @@ export default {
             const ex = p.length * Math.cos(baseAngle)
             const ey = p.length * Math.sin(baseAngle)
 
+            const loop =
+                p.loopEnabled && r === topIndex
+                    ? loopGeometry(p, branchDefs)
+                    : null
+            const stemLength = loop ? loop.stemLength : p.length
+
             // draw main stem
             ctx.beginPath()
             ctx.moveTo(0, 0)
-            ctx.lineTo(ex, ey)
+            ctx.lineTo(
+                stemLength * Math.cos(baseAngle),
+                stemLength * Math.sin(baseAngle)
+            )
             ctx.stroke()
-            if (p.loopEnabled && r === topIndex) {
-                const cx = ex + p.loopOffset * Math.cos(baseAngle)
-                const cy = ey + p.loopOffset * Math.sin(baseAngle)
-
-                // compute max segment width (consider stem and branch thickness multipliers)
-                const maxBranchRatio = branchDefs.reduce(
-                    (m, d) =>
-                        Math.max(
-                            m,
-                            Number.isFinite(d.thicknessRatio)
-                                ? d.thicknessRatio
-                                : 1
-                        ),
-                    1
-                )
-                const stemRatio = Number.isFinite(p.stemThickness)
-                    ? p.stemThickness
-                    : 1
-                const maxSegWidth =
-                    p.thickness * Math.max(stemRatio, maxBranchRatio)
-
-                const outerR = p.loopRadius
-                const innerR = Math.max(0.5, outerR - maxSegWidth / 2 - 0.5)
+            if (loop) {
+                const cx = ex + loop.offset * Math.cos(baseAngle)
+                const cy = ey + loop.offset * Math.sin(baseAngle)
+                const { outerR, innerR } = loop
 
                 // draw outer filled circle, then punch hole using composite operation
                 ctx.save()
@@ -172,11 +164,11 @@ export default {
                                 const ra = baseAngle + def.angleRad
                                 const x2 =
                                     sx +
-                                    lxRel * Math.cos(ra) -
+                                    lxRel * Math.cos(ra) +
                                     lyRel * Math.sin(ra)
                                 const y2 =
                                     sy +
-                                    lxRel * Math.sin(ra) +
+                                    lxRel * Math.sin(ra) -
                                     lyRel * Math.cos(ra)
                                 ptsRight.push([x2, y2])
                             }
@@ -205,11 +197,11 @@ export default {
                                 const ra = baseAngle + def.angleRad
                                 const x2 =
                                     sx +
-                                    xLocal * Math.cos(ra) -
+                                    xLocal * Math.cos(ra) +
                                     yLocal * Math.sin(ra)
                                 const y2 =
                                     sy +
-                                    xLocal * Math.sin(ra) +
+                                    xLocal * Math.sin(ra) -
                                     yLocal * Math.cos(ra)
                                 ptsRight.push([x2, y2])
                             }

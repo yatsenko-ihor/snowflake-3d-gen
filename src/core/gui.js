@@ -35,6 +35,7 @@ export function buildGUI(engine, methods) {
                         )
                         .join(',')
                     method.params.branchSpec = spec
+                    method.params.branchModes = branchObjs.map((b) => b.mode)
                 }
 
                 for (let i = 0; i < method.params.branchCount; i++) {

@@ -1,3 +1,5 @@
+import { loopGeometry } from './loop.js'
+
 export function segmentPolygon(x1, y1, x2, y2, width) {
     const dx = x2 - x1
     const dy = y2 - y1
@@ -41,7 +43,21 @@ export function generateSCADForCustom(params) {
         const stemW =
             p.thickness *
             (Number.isFinite(p.stemThickness) ? p.stemThickness : 1)
-        polygons.push({ poly: segmentPolygon(0, 0, ex, ey, stemW), w: stemW })
+        // the first arm carries the loop, so its stem has to reach the ring
+        const stemLength =
+            p.loopEnabled && r === 0
+                ? loopGeometry(p, branchDefs).stemLength
+                : p.length
+        polygons.push({
+            poly: segmentPolygon(
+                0,
+                0,
+                stemLength * Math.cos(baseAngle),
+                stemLength * Math.sin(baseAngle),
+                stemW
+            ),
+            w: stemW,
+        })
 
         const count = Math.max(1, p.branchCount)
         for (let i = 0; i < count; i++) {
@@ -104,13 +120,13 @@ export function generateSCADForCustom(params) {
                             })
                             const ra = baseAngle + def.angleRad
                             const q0x =
-                                sx + x0 * Math.cos(ra) - y0 * Math.sin(ra)
+                                sx + x0 * Math.cos(ra) + y0 * Math.sin(ra)
                             const q0y =
-                                sy + x0 * Math.sin(ra) + y0 * Math.cos(ra)
+                                sy + x0 * Math.sin(ra) - y0 * Math.cos(ra)
                             const q1x =
-                                sx + x1 * Math.cos(ra) - y1 * Math.sin(ra)
+                                sx + x1 * Math.cos(ra) + y1 * Math.sin(ra)
                             const q1y =
-                                sy + x1 * Math.sin(ra) + y1 * Math.cos(ra)
+                                sy + x1 * Math.sin(ra) - y1 * Math.cos(ra)
                             polygons.push({
                                 poly: segmentPolygon(q0x, q0y, q1x, q1y, bw),
                                 w: bw,
@@ -145,13 +161,13 @@ export function generateSCADForCustom(params) {
                             })
                             const ra = baseAngle + def.angleRad
                             const q0x =
-                                sx + x0 * Math.cos(ra) - y0 * Math.sin(ra)
+                                sx + x0 * Math.cos(ra) + y0 * Math.sin(ra)
                             const q0y =
-                                sy + x0 * Math.sin(ra) + y0 * Math.cos(ra)
+                                sy + x0 * Math.sin(ra) - y0 * Math.cos(ra)
                             const q1x =
-                                sx + x1 * Math.cos(ra) - y1 * Math.sin(ra)
+                                sx + x1 * Math.cos(ra) + y1 * Math.sin(ra)
                             const q1y =
-                                sy + x1 * Math.sin(ra) + y1 * Math.cos(ra)
+                                sy + x1 * Math.sin(ra) - y1 * Math.cos(ra)
                             polygons.push({
                                 poly: segmentPolygon(q0x, q0y, q1x, q1y, bw),
                                 w: bw,
@@ -185,10 +201,10 @@ export function generateSCADForCustom(params) {
         const baseAngle = topIndex * angleStep - Math.PI / 2
         const ex = p.length * Math.cos(baseAngle)
         const ey = p.length * Math.sin(baseAngle)
-        const cx = ex + (p.loopOffset || 6) * Math.cos(baseAngle)
-        const cy = ey + (p.loopOffset || 6) * Math.sin(baseAngle)
-        const r = p.loopRadius || 6
-        extraCircle = { x: cx, y: cy, r }
+        const { offset, outerR, innerR } = loopGeometry(p, branchDefs)
+        const cx = ex + offset * Math.cos(baseAngle)
+        const cy = ey + offset * Math.sin(baseAngle)
+        extraCircle = { x: cx, y: cy, outerR, innerR }
     }
 
     // Build SCAD using primitives (translate+rotate+square) so code mirrors canvas math
@@ -215,34 +231,20 @@ export function generateSCADForCustom(params) {
     for (const entry of polygons) {
         const poly = entry.poly
         const w = entry.w
-        if (poly.length >= 2) {
-            const x1 = poly[0][0]
-            const y1 = poly[0][1]
-            const x2 = poly[1][0]
-            const y2 = poly[1][1]
-            addSegment(x1, y1, x2, y2, w)
-        }
+        // corners are [start+n, end+n, end-n, start-n]; the axis runs between them
+        const [a, b, c, d] = poly
+        addSegment(
+            (a[0] + d[0]) / 2,
+            (a[1] + d[1]) / 2,
+            (b[0] + c[0]) / 2,
+            (b[1] + c[1]) / 2,
+            w
+        )
     }
 
     // if extraCircle defined, add ring (difference) so the loop keeps a hole
     if (extraCircle) {
-        // determine a conservative inner radius based on maximum segment width
-        const maxBranchRatio = branchDefs.reduce(
-            (m, d) =>
-                Math.max(
-                    m,
-                    Number.isFinite(d.thicknessRatio) ? d.thicknessRatio : 1
-                ),
-            1
-        )
-        const maxSegWidth =
-            p.thickness *
-            Math.max(
-                Number.isFinite(p.stemThickness) ? p.stemThickness : 1,
-                maxBranchRatio
-            )
-        const outerR = extraCircle.r
-        const innerR = Math.max(0.5, outerR - maxSegWidth / 2 - 0.5)
+        const { outerR, innerR } = extraCircle
 
         if (innerR > 0.01) {
             parts.push(
