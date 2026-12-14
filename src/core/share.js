@@ -1,0 +1,62 @@
+// The model as a JSON file, to pass to another computer. A file may come from
+// anyone, so every value is checked before it is used.
+import { limits, MAX_BRANCHES } from './editor.js'
+import { makeBranch, makeParams } from './presets.js'
+
+const FORMAT = 'snowflake-lab'
+const MAX_FORMULA = 500
+
+const ranges = {
+    length: [10, 1000],
+    height: [0.8, 200],
+    thickness: [1.2, 50],
+    stemThickness: [0.1, 50],
+    rotationStep: [5, 360],
+    stickiness: [0.05, 1],
+    loopRadius: [1.5, 100],
+    loopOffset: [0, 500],
+    seed: [0, 4294967295],
+}
+
+const number = (value, [min, max], fallback) =>
+    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+
+const oneOf = (value, options, fallback) => (options.includes(value) ? value : fallback)
+
+const formulaOf = ({ mode, formula } = {}) => ({
+    mode: oneOf(mode, ['line', 'param', 'y=f(x)'], 'line'),
+    formula: typeof formula === 'string' ? formula.slice(0, MAX_FORMULA) : '',
+})
+
+function readBranch(source) {
+    const branch = makeBranch([35, 0.3, 0.5])
+    for (const key of ['angle', 'len', 'dist', 'thickness'])
+        branch[key] = number(source?.[key], limits[key], branch[key])
+    return Object.assign(branch, formulaOf(source ?? {}))
+}
+
+export function serialize(params) {
+    // drafts and the typing state belong to the editor, not to the model
+    const bare = ({ drafts, auto, ...rest }) => rest
+    const model = { ...params, stem: bare(params.stem), branches: params.branches.map(bare) }
+    return JSON.stringify({ format: FORMAT, version: 1, params: model }, null, 2) + '\n'
+}
+
+// the parameters from the text of a file; throws if it is not a model
+export function parseModel(text) {
+    const data = JSON.parse(text)
+    const source = data?.params
+    if (data?.format !== FORMAT || !Array.isArray(source?.branches) || !source.branches.length)
+        throw new Error('not a snowflake model')
+
+    const params = makeParams()
+    for (const [key, range] of Object.entries(ranges))
+        params[key] = number(source[key], range, params[key])
+    params.seed = Math.round(params.seed)
+    params.method = oneOf(source.method, ['branches', 'dla'], 'branches')
+    params.loopEnabled = source.loopEnabled !== false
+    if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color
+    params.stem = { len: 1, ...formulaOf(source.stem ?? {}) }
+    params.branches = source.branches.slice(0, MAX_BRANCHES).map(readBranch)
+    return params
+}

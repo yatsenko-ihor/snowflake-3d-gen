@@ -13,9 +13,11 @@ import { generateSCAD } from './core/openscad'
 import { generatePolygons } from './core/polygons'
 import { polygonsToStl } from './core/model3d'
 import { generateSVG } from './core/svg'
+import { serialize } from './core/share'
 import { download } from './ui/download'
 import { renderPNG } from './ui/png'
 import { createMenu } from './ui/menu'
+import { initOpenModel } from './ui/open-model'
 import { createScreens } from './ui/screens'
 
 drawIcons()
@@ -60,7 +62,20 @@ function frame() {
 }
 frame()
 
+initOpenModel(
+    document.getElementById('open-model'),
+    document.getElementById('model-file'),
+    document.getElementById('notice'),
+    (params) => {
+        state.replace(params)
+        state.changed()
+        screens.refresh()
+    }
+)
+
 createMenu(document.getElementById('export'), document.getElementById('export-list'), {
+    json: () =>
+        download(`${snowflake.name}.json`, serialize(state.params), 'application/json'),
     stl: () =>
         download(`${snowflake.name}.stl`, polygonsToStl(generatePolygons(state.params), state.params.height)),
     scad: () => download(`${snowflake.name}.scad`, generateSCAD(state.params)),

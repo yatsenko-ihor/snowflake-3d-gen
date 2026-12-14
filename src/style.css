@@ -251,6 +251,22 @@ h1 .icon {
     display: none;
 }
 
+/* the result of opening a file */
+
+#notice {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 80;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
 /* formula help */
 
 .hint-row {
@@ -874,7 +890,8 @@ select {
         flex: 1;
     }
 
-    #export [data-i18n] {
+    #export [data-i18n],
+    #open-model [data-i18n] {
         display: none;
     }
 }

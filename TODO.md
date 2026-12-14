@@ -16,3 +16,4 @@
 -   [x] додати експорт SVG / PNG
 -   [x] зробити анімований ріст (як у реальних кристалів)
 -   [x] розділити кожен метод у окремий модуль чи як вважаєш за краще - порядок в коді
+-   [x] add export openscad or json what is easier to be able share with someone then import and edit on another laptop
