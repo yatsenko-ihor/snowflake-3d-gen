@@ -3,7 +3,8 @@ import { drawIcons } from './core/icons'
 import { initThemes } from './core/theme'
 import { initLanguages } from './core/i18n'
 import { startSnowfall } from './ui/snowfall'
-import { ctx, clear, sheetQuery } from './core/canvas'
+import { canvas, ctx, clear, sheetQuery } from './core/canvas'
+import { createGrowth } from './ui/growth'
 import { createHandles } from './ui/handles'
 import { createPanel } from './ui/panel'
 import snowflake from './methods/snowflake'
@@ -36,12 +37,14 @@ const state = {
 }
 const renderPanel = createPanel(document.getElementById('panel'), state)
 const drawHandles = createHandles(state)
+const growth = createGrowth(document.getElementById('grow'), canvas)
 
 function frame() {
     const p = state.params
     clear((armReach(p) + p.loopOffset + p.loopRadius) * 1.07)
-    snowflake.draw(ctx)
-    drawHandles(ctx)
+    const progress = growth()
+    snowflake.draw(ctx, p, progress)
+    if (progress === 1) drawHandles(ctx)
     requestAnimationFrame(frame)
 }
 frame()

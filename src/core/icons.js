@@ -19,6 +19,8 @@ const paths = {
     square: 'M5 5h14v14H5z',
     cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    play: 'M7 4l13 8-13 8z',
+    stop: 'M6 6h12v12H6z',
 }
 
 export const iconNames = Object.keys(paths)
