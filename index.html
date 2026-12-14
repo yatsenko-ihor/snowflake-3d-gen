@@ -16,14 +16,14 @@
     </div>
 
     <header class="topbar">
-        <h1>Snowflake Lab<small data-i18n="subtitle"></small></h1>
+        <h1><i data-icon="logo"></i><span>Snowflake Lab<small data-i18n="subtitle"></small></span></h1>
         <div class="segmented screen-switch" role="group">
-            <button data-screen-button="edit" data-i18n="editor"></button>
-            <button data-screen-button="2d" data-i18n="preview2d"></button>
-            <button data-screen-button="3d" data-i18n="preview3d"></button>
+            <button data-screen-button="edit"><i data-icon="edit"></i><span data-i18n="editor"></span></button>
+            <button data-screen-button="2d"><i data-icon="square"></i><span data-i18n="preview2d"></span></button>
+            <button data-screen-button="3d"><i data-icon="cube"></i><span data-i18n="preview3d"></span></button>
         </div>
         <div class="menu">
-            <button id="export" class="primary" data-i18n="export" aria-haspopup="true" aria-expanded="false"></button>
+            <button id="export" class="primary" aria-haspopup="true" aria-expanded="false"><i data-icon="download"></i><span data-i18n="export"></span><i data-icon="chevronDown"></i></button>
             <ul id="export-list" hidden>
                 <li><button data-action="stl">STL<small data-i18n="forPrint"></small></button></li>
                 <li><button data-action="scad">SCAD<small>OpenSCAD</small></button></li>
@@ -60,9 +60,9 @@
                     <p class="view-hint touch" data-i18n="hintTouch"></p>
                     <div class="view-toolbar">
                         <div class="segmented">
-                            <button data-3d="zoom-out" data-i18n-label="zoomOut">−</button>
-                            <button data-3d="zoom-in" data-i18n-label="zoomIn">+</button>
-                            <button data-3d="fit" data-i18n-label="fit">⤢</button>
+                            <button data-3d="zoom-out" data-i18n-label="zoomOut"><i data-icon="minus"></i></button>
+                            <button data-3d="zoom-in" data-i18n-label="zoomIn"><i data-icon="plus"></i></button>
+                            <button data-3d="fit" data-i18n-label="fit"><i data-icon="fit"></i></button>
                         </div>
                         <div class="segmented">
                             <button data-3d="front" data-i18n="viewFront"></button>
@@ -70,7 +70,7 @@
                             <button data-3d="side" data-i18n="viewSide"></button>
                         </div>
                         <div class="segmented">
-                            <button data-3d="rotate" data-i18n-label="rotate" aria-pressed="false">⟳</button>
+                            <button data-3d="rotate" data-i18n-label="rotate" aria-pressed="false"><i data-icon="rotate"></i></button>
                         </div>
                     </div>
                 </div>
@@ -78,7 +78,7 @@
             <section class="scad-source">
                 <div class="scad-toolbar">
                     <strong data-i18n="code"></strong>
-                    <button id="copy-scad" data-i18n="copy"></button>
+                    <button id="copy-scad"><i data-icon="copy"></i><span data-i18n="copy"></span></button>
                 </div>
                 <textarea id="scad-code" spellcheck="false"></textarea>
             </section>

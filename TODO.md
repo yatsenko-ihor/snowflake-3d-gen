@@ -1,5 +1,5 @@
 -   [x] menu on top always same, not depend to export or 3d scene page
--   [ ] replace emoji with svg icons
+-   [x] replace emoji with svg icons
 -   [x] Generate 2d image
 -   [x] Create custom formula
 -   [x] Generate OpenSCAD code

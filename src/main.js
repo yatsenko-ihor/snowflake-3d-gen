@@ -1,4 +1,5 @@
 import './style.css'
+import { drawIcons } from './core/icons'
 import { initThemes } from './core/theme'
 import { initLanguages } from './core/i18n'
 import { startSnowfall } from './ui/snowfall'
@@ -13,6 +14,7 @@ import { download } from './ui/download'
 import { createMenu } from './ui/menu'
 import { createScreens } from './ui/screens'
 
+drawIcons()
 initThemes(document.getElementById('theme-switch'))
 initLanguages(document.getElementById('lang-switch'))
 startSnowfall(document.getElementById('snow'))
