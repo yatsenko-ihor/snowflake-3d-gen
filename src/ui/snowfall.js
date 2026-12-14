@@ -1,30 +1,29 @@
-// Decorative snow behind the snowflake
-export function startSnowfall(canvas) {
-    const ctx = canvas.getContext('2d')
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const flakes = Array.from({ length: 110 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: Math.random() * 2.2 + 0.6,
-        speed: Math.random() * 0.0006 + 0.0002,
-        phase: Math.random() * 7,
-    }))
+// Decorative snow behind the snowflake. Each layer is one picture that CSS
+// moves down, so the browser repaints nothing while it falls.
+const TILE = 600 // px, the same as the distance in the CSS animation
 
-    function frame(t) {
-        if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
-            canvas.width = innerWidth
-            canvas.height = innerHeight
-        }
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
-        for (const f of flakes) {
-            if (!still) f.y = (f.y + f.speed) % 1
-            const sway = still ? 0 : Math.sin(t / 1400 + f.phase) * 14
-            ctx.beginPath()
-            ctx.arc(f.x * canvas.width + sway, f.y * canvas.height, f.r, 0, Math.PI * 2)
-            ctx.fill()
-        }
-        requestAnimationFrame(frame)
+function tile(count, size) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = TILE
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
+    for (let i = 0; i < count; i++) {
+        const r = size * (0.6 + Math.random() * 0.8)
+        // away from the edges, so no flake is cut where the tiles meet
+        const x = 4 + Math.random() * (TILE - 8)
+        const y = 4 + Math.random() * (TILE - 8)
+        ctx.beginPath()
+        ctx.arc(x, y, r, 0, Math.PI * 2)
+        ctx.fill()
     }
-    frame(0)
+    return canvas.toDataURL()
+}
+
+export function startSnowfall(element) {
+    // [flakes in a tile, radius]: near flakes are larger, fewer and faster
+    for (const [count, size] of [[26, 0.8], [14, 1.4], [6, 2.2]]) {
+        const layer = document.createElement('i')
+        layer.style.backgroundImage = `url(${tile(count, size)})`
+        element.append(layer)
+    }
 }

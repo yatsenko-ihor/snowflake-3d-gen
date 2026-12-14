@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { toShape } from '../core/model3d.js'
 
 const SIZE = 300 // the ornament is scaled to this size on screen
@@ -52,6 +53,8 @@ export function createViewer(container, canvas) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // the lights and the ornament stand still, only the camera moves
+    renderer.shadowMap.autoUpdate = false
 
     const scene = new THREE.Scene()
     const pmrem = new THREE.PMREMGenerator(renderer)
@@ -131,7 +134,8 @@ export function createViewer(container, canvas) {
         const size = box.getSize(new THREE.Vector2())
         const scale = SIZE / (Math.max(size.x, size.y) || 1)
 
-        for (const polygon of polygons) {
+        // one mesh: a draw call for every short line was slow
+        const parts = polygons.map((polygon) => {
             // the bevel is cosmetic and stays inside the outline; the STL has none
             const bevel = 0.15
             const geometry = new THREE.ExtrudeGeometry(toShape(polygon), {
@@ -144,11 +148,14 @@ export function createViewer(container, canvas) {
             geometry.translate(-center.x, -center.y, -height / 2)
             // screen coordinates grow downwards, 3D ones grow upwards
             geometry.rotateX(Math.PI)
-            const mesh = new THREE.Mesh(geometry, material)
-            mesh.castShadow = true
-            ornament.add(mesh)
-        }
+            return geometry
+        })
+        const mesh = new THREE.Mesh(mergeGeometries(parts), material)
+        for (const part of parts) part.dispose()
+        mesh.castShadow = true
+        ornament.add(mesh)
         ornament.scale.setScalar(scale)
+        renderer.shadowMap.needsUpdate = true
 
         const loop = polygons.find((polygon) => polygon.hole)
         if (loop) {
