@@ -1,5 +1,10 @@
 export const dictionaries = {
     uk: {
+        loopShape: 'Форма вушка',
+        circle: 'Коло',
+        triangle: 'Трикутник',
+        triangleDown: 'Перевернутий трикутник',
+        diamond: 'Ромб',
         open: 'Відкрити',
         openModel: 'Відкрити модель (JSON)',
         opened: 'Модель відкрито',
@@ -119,6 +124,11 @@ export const dictionaries = {
         hintTouch: 'Один палець: обертати · два: масштаб і зсув',
     },
     en: {
+        loopShape: 'Loop shape',
+        circle: 'Circle',
+        triangle: 'Triangle',
+        triangleDown: 'Upside-down triangle',
+        diamond: 'Diamond',
         open: 'Open',
         openModel: 'Open a model (JSON)',
         opened: 'Model opened',

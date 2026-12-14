@@ -1,6 +1,7 @@
 // The model as a JSON file, to pass to another computer. A file may come from
 // anyone, so every value is checked before it is used.
 import { limits, MAX_BRANCHES } from './editor.js'
+import { loopShapes } from './loop.js'
 import { makeBranch, makeParams } from './presets.js'
 
 const FORMAT = 'snowflake-lab'
@@ -55,6 +56,7 @@ export function parseModel(text) {
     params.seed = Math.round(params.seed)
     params.method = oneOf(source.method, ['branches', 'dla'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
+    params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
     if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color
     params.stem = { len: 1, ...formulaOf(source.stem ?? {}) }
     params.branches = source.branches.slice(0, MAX_BRANCHES).map(readBranch)

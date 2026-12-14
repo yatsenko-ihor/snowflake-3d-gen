@@ -2,7 +2,7 @@
 // All lengths are millimetres.
 import { crystal } from './dla.js'
 import { compileExpression } from './expression.js'
-import { loopGeometry } from './loop.js'
+import { loopGeometry, loopOutline } from './loop.js'
 
 const SAMPLES = 24
 
@@ -172,8 +172,8 @@ function crystalStrokes(params) {
     }
     // the loop may sit above the crystal: a straight neck reaches up to it
     if (params.loopEnabled) {
-        const { offset, outerR, innerR } = loopGeometry(params)
-        const end = crystalTop(params) + offset - (outerR + innerR) / 2
+        const { offset, drop } = loopGeometry(params)
+        const end = crystalTop(params) + offset - drop
         if (end > top)
             strokes.push({ start: top, points: [[0, -top], [0, -end]], width })
     }
@@ -247,17 +247,27 @@ export function snowflakeStrokes(params) {
     return strokes
 }
 
-// centre and radii of the hanger ring, or null
+// centre, sizes and outlines of the hanger loop, or null
 export function loopRing(params) {
     if (!params.loopEnabled) return null
     const { offset, outerR, innerR } = loopGeometry(params)
-    if (isCrystal(params))
-        return { x: 0, y: -(crystalTop(params) + offset), outerR, innerR }
-    const end = stemAt(stemPoints(params), 1)
-    const [x, y] = toArm(
-        -Math.PI / 2,
-        end.x + offset * Math.cos(end.angle),
-        end.y + offset * Math.sin(end.angle)
-    )
-    return { x, y, outerR, innerR }
+    let x = 0
+    let y
+    if (isCrystal(params)) y = -(crystalTop(params) + offset)
+    else {
+        const end = stemAt(stemPoints(params), 1)
+        ;[x, y] = toArm(
+            -Math.PI / 2,
+            end.x + offset * Math.cos(end.angle),
+            end.y + offset * Math.sin(end.angle)
+        )
+    }
+    return {
+        x,
+        y,
+        outerR,
+        innerR,
+        outer: loopOutline(params.loopShape, x, y, outerR),
+        inner: loopOutline(params.loopShape, x, y, innerR),
+    }
 }

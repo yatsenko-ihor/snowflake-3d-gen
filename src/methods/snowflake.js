@@ -23,17 +23,22 @@ export default {
     },
 }
 
-function drawLoop(ctx, { x, y, outerR, innerR }) {
+function fillShape(ctx, points) {
+    ctx.beginPath()
+    ctx.moveTo(...points[0])
+    for (const point of points.slice(1)) ctx.lineTo(...point)
+    ctx.closePath()
+    ctx.fill()
+}
+
+function drawLoop(ctx, { x, outer, inner }) {
+    const top = Math.min(...outer.map(([, y]) => y))
     ctx.save()
     ctx.fillStyle = theme.loopColor
-    ctx.beginPath()
-    ctx.arc(x, y, outerR, 0, Math.PI * 2)
-    ctx.fill()
+    fillShape(ctx, outer)
     // punch the hole through the ring and the stem
     ctx.globalCompositeOperation = 'destination-out'
-    ctx.beginPath()
-    ctx.arc(x, y, innerR, 0, Math.PI * 2)
-    ctx.fill()
+    fillShape(ctx, inner)
     ctx.restore()
 
     // the thread is on screen only, it is not a part of the model
@@ -42,7 +47,7 @@ function drawLoop(ctx, { x, y, outerR, innerR }) {
     ctx.lineWidth = 1.2 / (ctx.getTransform().a || 1) // the same on any zoom
     ctx.globalAlpha = 0.6
     ctx.beginPath()
-    ctx.moveTo(x, y - outerR)
+    ctx.moveTo(x, top)
     ctx.lineTo(x, -4000)
     ctx.stroke()
     ctx.restore()
