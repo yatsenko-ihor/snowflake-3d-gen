@@ -902,6 +902,30 @@ select {
     }
 }
 
+/* narrow phones: no room for the logo next to the buttons */
+@media (max-width: 420px) {
+    h1 {
+        display: none;
+    }
+
+    .switches {
+        margin-left: auto;
+        gap: 4px;
+    }
+
+    /* tighter, so that one row holds the file buttons and the switches */
+    .topbar {
+        column-gap: 4px;
+    }
+
+    .topbar > button,
+    .menu > button,
+    .switches button {
+        padding: 6px 7px;
+        gap: 3px;
+    }
+}
+
 /* phones and upright tablets: the panel is a bottom sheet */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 600px) {
     body[data-theme] .panel {
