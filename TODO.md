@@ -9,7 +9,7 @@
 -   [ ] задати stem через формулу
 -   [x] задати banch через формулу
 -   [x] lenght in mm is ok on canvas and openscad?
--   [ ] openscad sytax hightling
+-   [x] openscad sytax hightling
 -   [x] png of canvas export button
 -   [ ] оптимізувати DLA та Reaction-Diffusion на GPU (WebGL)
 -   [x] додати експорт SVG / PNG

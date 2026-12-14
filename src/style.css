@@ -603,14 +603,38 @@ select {
 
 #scad-code {
     flex: 1;
+    min-height: 0;
     width: 100%;
-    resize: none;
+    overflow: auto;
     padding: 10px;
     color: var(--text);
     background: rgba(0, 0, 0, 0.3);
     border: 1px solid var(--line);
     border-radius: 10px;
-    font: 12px ui-monospace, Menlo, monospace;
+    font: 12px/1.6 ui-monospace, Menlo, monospace;
+    user-select: text;
+}
+
+/* light enough for the dark code box of both themes */
+.scad-comment {
+    color: var(--muted);
+    font-style: italic;
+}
+
+.scad-keyword {
+    color: #ff9eb5;
+}
+
+.scad-call {
+    color: #8fd3ff;
+}
+
+.scad-number {
+    color: #ffd479;
+}
+
+.scad-special {
+    color: #b6f09c;
 }
 
 @media (pointer: coarse) {

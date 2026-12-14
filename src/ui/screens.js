@@ -1,5 +1,6 @@
 // The three screens under the common header: editor, 2D preview, 3D preview
 import { t } from '../core/i18n.js'
+import { highlightSCAD } from '../core/highlight.js'
 import { generateSCAD } from '../core/openscad.js'
 import { bounds, generatePolygons } from '../core/polygons.js'
 import { createViewer } from './viewer3d.js'
@@ -70,7 +71,7 @@ export function createScreens(state) {
     function refresh() {
         const screen = document.body.dataset.screen
         if (screen === 'edit') return
-        $('scad-code').value = generateSCAD(state.params)
+        $('scad-code').innerHTML = highlightSCAD(generateSCAD(state.params))
         const polygons = generatePolygons(state.params)
         if (screen === '2d') $('scad-visual').innerHTML = svgPreview(polygons)
         else viewer().show(polygons, state.params.height)
@@ -87,7 +88,7 @@ export function createScreens(state) {
         button.addEventListener('click', () => show(button.dataset.screenButton))
 
     $('copy-scad').addEventListener('click', async () => {
-        await navigator.clipboard.writeText($('scad-code').value)
+        await navigator.clipboard.writeText($('scad-code').textContent)
         const label = $('copy-scad').querySelector('[data-i18n]')
         label.textContent = t('copied')
         setTimeout(() => (label.textContent = t('copy')), 1200)
