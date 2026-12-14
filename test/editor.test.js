@@ -6,7 +6,7 @@ import {
     removeBranch, setFormula, setMode, withShape,
 } from '../src/core/editor.js'
 import { armCount, formulaError, snowflakeStrokes, unknownName } from '../src/core/geometry.js'
-import { formulas, makeParams, presets } from '../src/core/presets.js'
+import { formulas, helpExamples, makeParams, presets } from '../src/core/presets.js'
 import { params } from './helpers.js'
 
 test('every preset and formula works and has a name in both languages', () => {
@@ -102,4 +102,11 @@ test('extreme values do not break the geometry', () => {
     assert.equal(armCount({ rotationStep: 0 }), 72)
     assert.equal(armCount({ rotationStep: 1000 }), 1)
     for (let i = 0; i < 20; i++) assert.ok(snowflakeStrokes(randomParams()).length > 6)
+})
+
+test('every example of the formula help works and has a name', () => {
+    for (const [name, mode, formula] of helpExamples) {
+        assert.equal(formulaError(params(), { len: 0.5, mode, formula }), null, name)
+        assert.ok(name in dictionaries.en && name in dictionaries.uk, name)
+    }
 })

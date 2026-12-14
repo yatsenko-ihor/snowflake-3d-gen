@@ -21,6 +21,7 @@ const paths = {
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     play: 'M7 4l13 8-13 8z',
     stop: 'M6 6h12v12H6z',
+    info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7.5h.01',
 }
 
 export const iconNames = Object.keys(paths)

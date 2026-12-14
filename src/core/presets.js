@@ -8,6 +8,18 @@ export const formulas = {
     leaf: ['param', 'blen*Math.sin(t*Math.PI), blen*0.25*Math.sin(2*t*Math.PI)'],
 }
 
+// examples of the formula help: [name key, mode, formula]
+export const helpExamples = [
+    ['helpSlope', 'y=f(x)', 'x*0.4'],
+    ['helpBend', 'y=f(x)', 'x*x/blen*0.5'],
+    ['helpBump', 'y=f(x)', 'Math.sin(t*Math.PI)*blen*0.25'],
+    ['helpWaves', 'y=f(x)', 'Math.sin(t*Math.PI*4)*blen*0.12'],
+    ['helpScallops', 'y=f(x)', 'Math.abs(Math.sin(t*Math.PI*3))*blen*0.18'],
+    ['helpSShape', 'param', 'blen*t, blen*0.2*Math.sin(t*Math.PI*2)'],
+    ['helpRing', 'param', 'blen/2*(1 - Math.cos(t*2*Math.PI)), blen/3*Math.sin(t*2*Math.PI)'],
+    ['helpSpiral', 'param', 'blen*t*Math.cos(t*5), blen*t*0.6*Math.sin(t*5)'],
+]
+
 export function makeBranch([angle, len, dist], formula) {
     const [mode, text] = formula ? formulas[formula] : ['line', '']
     return { angle, len, dist, thickness: 1, mode, formula: text }
