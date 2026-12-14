@@ -1,6 +1,7 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
 // All lengths are millimetres.
 import { crystal } from './dla.js'
+import { compileExpression } from './expression.js'
 import { loopGeometry } from './loop.js'
 
 const SAMPLES = 24
@@ -12,10 +13,18 @@ const lineWidth = (width) => Math.max(MIN_WIDTH, width)
 export const branchLength = (params, branch) => params.length * branch.len
 
 // 'param' returns [x, y] for t in 0..1, 'y=f(x)' returns y for x in 0..blen
+const variables = { param: ['t', 'L', 'blen'], 'y=f(x)': ['x', 't', 'L', 'blen'] }
+
+// formulas are compiled once: the geometry asks for them for every arm
+const compiled = new Map()
+
 function compile(mode, formula) {
-    return mode === 'param'
-        ? new Function('t', 'L', 'blen', `return [${formula}]`)
-        : new Function('x', 'L', 'blen', `const t = x / blen; return [${formula}]`)
+    const key = `${mode} ${formula}`
+    if (!compiled.has(key)) {
+        compiled.set(key, compileExpression(formula, variables[mode] ?? variables['y=f(x)']))
+        if (compiled.size > 100) compiled.delete(compiled.keys().next().value)
+    }
+    return compiled.get(key)
 }
 
 // Points of one branch in its own frame: x along the branch, y to its side.
@@ -26,9 +35,9 @@ function sample(params, branch) {
     return Array.from({ length: SAMPLES + 1 }, (_, i) => {
         const t = i / SAMPLES
         let point
-        if (branch.mode === 'param') point = f(t, params.length, blen)
+        if (branch.mode === 'param') point = f({ t, L: params.length, blen })
         else {
-            const y = f(t * blen, params.length, blen)
+            const y = f({ x: t * blen, t: (t * blen) / blen, L: params.length, blen })
             if (y.length !== 1) throw new RangeError('one expression')
             point = [t * blen, y[0]]
         }

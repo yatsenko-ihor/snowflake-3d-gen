@@ -111,5 +111,5 @@ export function createScreens(state) {
 
     show('edit')
 
-    return { grow }
+    return { grow, refresh }
 }

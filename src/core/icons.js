@@ -15,6 +15,7 @@ const paths = {
     fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
     rotate: 'M20 12a8 8 0 11-3-6.2M20 3v4h-4',
     download: 'M12 3v12M7 10l5 5 5-5M4 20h16',
+    upload: 'M12 15V3M7 8l5-5 5 5M4 20h16',
     edit: 'M4 20l4-1L19 8a2 2 0 00-3-3L5 16zM14 7l3 3',
     square: 'M5 5h14v14H5z',
     cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',

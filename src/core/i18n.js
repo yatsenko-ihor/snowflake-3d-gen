@@ -1,5 +1,10 @@
 export const dictionaries = {
     uk: {
+        open: 'Відкрити',
+        openModel: 'Відкрити модель (JSON)',
+        opened: 'Модель відкрито',
+        openError: 'Це не файл моделі Snowflake Lab',
+        forShare: 'модель для обміну',
         close: 'Закрити',
         helpTitle: 'Як писати формули',
         helpIntro: 'Формула задає криву гілки. Гілка починається в точці (0, 0). Вісь x іде вздовж гілки, вісь y — вбік. Обидві сторони гілки віддзеркалюються самі.',
@@ -114,6 +119,11 @@ export const dictionaries = {
         hintTouch: 'Один палець: обертати · два: масштаб і зсув',
     },
     en: {
+        open: 'Open',
+        openModel: 'Open a model (JSON)',
+        opened: 'Model opened',
+        openError: 'This is not a Snowflake Lab model file',
+        forShare: 'model to share',
         close: 'Close',
         helpTitle: 'How to write formulas',
         helpIntro: 'A formula sets the curve of a branch. The branch starts at (0, 0). The x axis runs along the branch, the y axis to its side. The two sides of a branch are mirrored automatically.',
