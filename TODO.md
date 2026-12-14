@@ -6,7 +6,7 @@
 -   [x] Add preview
 -   [x] Export to STL
 -   [x] при branch count 3 - криво, пофіксити (панель і геометрію переписано)
--   [ ] задати stem через формулу
+-   [x] задати stem через формулу
 -   [x] задати banch через формулу
 -   [x] lenght in mm is ok on canvas and openscad?
 -   [x] openscad sytax hightling

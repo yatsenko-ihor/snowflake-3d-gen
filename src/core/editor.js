@@ -1,4 +1,5 @@
 // Editing operations on the parameters. No DOM here.
+import { stemAt, stemPoints, toArm } from './geometry.js'
 import { formulas, makeBranch, makeParams } from './presets.js'
 
 export const MAX_BRANCHES = 12
@@ -32,13 +33,19 @@ export function moveBranch(params, index, delta) {
     if (b) [a.dist, b.dist] = [b.dist, a.dist]
 }
 
+// what a mode shows before the user types: for branches and for the stem
+export const branchDefaults = { param: formulas.leaf[1], 'y=f(x)': formulas.wave[1] }
+export const stemDefaults = {
+    param: 'blen*t, blen*0.17*Math.sin(t*Math.PI)',
+    'y=f(x)': formulas.arc[1],
+}
+
 // every mode remembers its own text
-export function setMode(branch, mode) {
+export function setMode(branch, mode, defaults = branchDefaults) {
     branch.drafts ??= {}
     if (branch.mode !== 'line') branch.drafts[branch.mode] = branch.formula
     if (mode !== 'line')
-        branch.formula =
-            branch.drafts[mode] ?? formulas[mode === 'param' ? 'leaf' : 'wave'][1]
+        branch.formula = branch.drafts[mode] ?? defaults[mode]
     branch.mode = mode
     branch.auto = false
 }
@@ -78,16 +85,33 @@ export function applyToAll(params, index) {
     for (const branch of params.branches) Object.assign(branch, { mode, formula, auto: false })
 }
 
+// the point of the stem that is nearest to (x, y), as a fraction of its length
+function nearestOnStem(stem, x, y) {
+    let best = 0
+    let distance = Infinity
+    for (let i = 0; i <= 200; i++) {
+        const point = stemAt(stem, i / 200)
+        const [px, py] = toArm(-Math.PI / 2, point.x, point.y)
+        const d = Math.hypot(px - x, py - y)
+        if (d < distance) [best, distance] = [i / 200, d]
+    }
+    return best
+}
+
 // (x, y) is the mouse in model units; the handles sit on the arm that points up
 export function dragBranch(params, branch, handle, x, y) {
+    const stem = stemPoints(params)
     if (handle === 'root') {
-        branch.dist = clamp(-y / params.length, limits.dist)
+        branch.dist = clamp(nearestOnStem(stem, x, y), limits.dist)
         return
     }
-    const dx = Math.abs(x)
-    const dy = -params.length * branch.dist - y
-    branch.angle = Math.round(clamp((Math.atan2(dx, dy) * 180) / Math.PI, limits.angle))
-    branch.len = clamp(Math.hypot(dx, dy) / params.length, limits.len)
+    const root = stemAt(stem, branch.dist)
+    const [rx, ry] = toArm(-Math.PI / 2, root.x, root.y)
+    const [ux, uy] = toArm(-Math.PI / 2, Math.cos(root.angle), Math.sin(root.angle))
+    const along = (x - rx) * ux + (y - ry) * uy
+    const aside = Math.abs((x - rx) * uy - (y - ry) * ux)
+    branch.angle = Math.round(clamp((Math.atan2(aside, along) * 180) / Math.PI, limits.angle))
+    branch.len = clamp(Math.hypot(aside, along) / params.length, limits.len)
 }
 
 export function randomParams(random = Math.random) {

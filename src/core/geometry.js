@@ -71,6 +71,38 @@ export function formulaError(params, branch) {
     }
 }
 
+// The stem of one arm in its own frame, from the centre: x along the arm, y to
+// its side. A curved stem turns with the arm, so the arms are not mirrored.
+export function stemPoints(params) {
+    const points = branchPoints(params, { mode: 'line', ...params.stem, len: 1 })
+    const [x0, y0] = points[0]
+    return points.map(([x, y]) => [x - x0, y - y0])
+}
+
+// position and direction at the fraction d (0..1) of the way along the stem
+export function stemAt(points, d) {
+    const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]))
+    let rest = d * lengths.reduce((sum, length) => sum + length, 0)
+    let i = 0
+    while (i < lengths.length - 1 && rest > lengths[i]) rest -= lengths[i++]
+    // a formula may stand still for a while: those pieces have no direction
+    while (i > 0 && !lengths[i]) rest = lengths[--i]
+    const [x, y] = points[i]
+    const angle = Math.atan2(points[i + 1][1] - y, points[i + 1][0] - x)
+    return { x: x + rest * Math.cos(angle), y: y + rest * Math.sin(angle), angle }
+}
+
+// a point of an arm frame on the screen, for the arm turned by `angle`
+export const toArm = (angle, x, y) => [
+    x * Math.cos(angle) - y * Math.sin(angle),
+    x * Math.sin(angle) + y * Math.cos(angle),
+]
+
+// how far the arm with the loop reaches from the centre
+export function armReach(params) {
+    return Math.max(params.length, ...stemPoints(params).map(([x, y]) => Math.hypot(x, y)))
+}
+
 export function armCount(params) {
     const count = Math.round(360 / params.rotationStep)
     return Number.isNaN(count) ? 1 : Math.min(72, Math.max(1, count))
@@ -81,26 +113,31 @@ export function armCount(params) {
 export function snowflakeStrokes(params) {
     const step = (params.rotationStep * Math.PI) / 180
     const strokes = []
+    const stem = stemPoints(params)
     for (let arm = 0; arm < armCount(params); arm++) {
         const angle = arm * step - Math.PI / 2
-        const ex = Math.cos(angle)
-        const ey = Math.sin(angle)
-        const stem =
-            arm === 0 && params.loopEnabled
-                ? loopGeometry(params).stemLength
-                : params.length
+        let line = stem
+        if (arm === 0 && params.loopEnabled) {
+            // the stem may have to grow to reach the ring
+            const neck = loopGeometry(params).stemLength - params.length
+            if (neck > 0) {
+                const end = stemAt(stem, 1)
+                const top = [end.x + neck * Math.cos(end.angle), end.y + neck * Math.sin(end.angle)]
+                line = stem.length > 2 ? [...stem, top] : [stem[0], top]
+            }
+        }
         strokes.push({
-            points: [[0, 0], [stem * ex, stem * ey]],
+            points: line.map(([x, y]) => toArm(angle, x, y)),
             width: lineWidth(params.thickness * params.stemThickness),
         })
         for (const branch of params.branches) {
-            const sx = params.length * branch.dist * ex
-            const sy = params.length * branch.dist * ey
+            const root = stemAt(stem, branch.dist)
+            const [sx, sy] = toArm(angle, root.x, root.y)
             const local = branchPoints(params, branch)
             const spread = (branch.angle * Math.PI) / 180
-            // the two sides of a branch are mirror images across the arm
+            // the two sides of a branch are mirror images across the stem
             for (const side of [-1, 1]) {
-                const a = angle + side * spread
+                const a = angle + root.angle + side * spread
                 const points = local.map(([x, y]) => [
                     sx + x * Math.cos(a) + side * y * Math.sin(a),
                     sy + x * Math.sin(a) - side * y * Math.cos(a),
@@ -116,5 +153,11 @@ export function snowflakeStrokes(params) {
 export function loopRing(params) {
     if (!params.loopEnabled) return null
     const { offset, outerR, innerR } = loopGeometry(params)
-    return { x: 0, y: -(params.length + offset), outerR, innerR }
+    const end = stemAt(stemPoints(params), 1)
+    const [x, y] = toArm(
+        -Math.PI / 2,
+        end.x + offset * Math.cos(end.angle),
+        end.y + offset * Math.sin(end.angle)
+    )
+    return { x, y, outerR, innerR }
 }

@@ -17,6 +17,7 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 {
   length, thickness, stemThickness, rotationStep,   // промені; мм (length — половина діаметра)
   height,                                           // висота друку, мм
+  stem: { len: 1, mode, formula },                  // крива променя; line = пряма
   loopEnabled, loopRadius, loopOffset,              // вушко
   color,                                            // лише екран
   branches: [{ angle, len, dist, thickness, mode, formula, drafts }]  // 1..12

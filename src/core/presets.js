@@ -34,6 +34,7 @@ export function makeParams(name = 'classic') {
         height: 3, // printed height, mm
         thickness: preset.thickness,
         stemThickness: 1,
+        stem: { len: 1, mode: 'line', formula: '' }, // len: the whole arm
         rotationStep: 60,
         loopEnabled: true,
         loopRadius: 4,

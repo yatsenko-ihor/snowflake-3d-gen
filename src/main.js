@@ -7,6 +7,7 @@ import { ctx, clear, sheetQuery } from './core/canvas'
 import { createHandles } from './ui/handles'
 import { createPanel } from './ui/panel'
 import snowflake from './methods/snowflake'
+import { armReach } from './core/geometry'
 import { generateSCAD } from './core/openscad'
 import { generatePolygons } from './core/polygons'
 import { polygonsToStl } from './core/model3d'
@@ -38,7 +39,7 @@ const drawHandles = createHandles(state)
 
 function frame() {
     const p = state.params
-    clear((p.length + p.loopOffset + p.loopRadius) * 1.07)
+    clear((armReach(p) + p.loopOffset + p.loopRadius) * 1.07)
     snowflake.draw(ctx)
     drawHandles(ctx)
     requestAnimationFrame(frame)
