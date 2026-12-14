@@ -89,10 +89,11 @@ export function createScreens(state) {
     for (const button of document.querySelectorAll('[data-screen-button]'))
         button.addEventListener('click', () => show(button.dataset.screenButton))
 
-    $('copy-scad').addEventListener('click', async (e) => {
+    $('copy-scad').addEventListener('click', async () => {
         await navigator.clipboard.writeText($('scad-code').value)
-        e.target.textContent = t('copied')
-        setTimeout(() => (e.target.textContent = t('copy')), 1200)
+        const label = $('copy-scad').querySelector('[data-i18n]')
+        label.textContent = t('copied')
+        setTimeout(() => (label.textContent = t('copy')), 1200)
     })
 
     // the header height changes with the screen width and the theme

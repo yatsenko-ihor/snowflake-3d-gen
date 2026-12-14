@@ -1,7 +1,9 @@
+import { icon as drawIcon } from './icons.js'
+
 // Screen themes. Nothing here changes the exported model.
 export const themes = {
-    winter: { icon: '❄️', loopColor: '#e9c46a' },
-    christmas: { icon: '🎄', loopColor: '#f2c14e' },
+    winter: { icon: 'snow', loopColor: '#e9c46a' },
+    christmas: { icon: 'tree', loopColor: '#f2c14e' },
 }
 
 // the canvas reads the current colours from here
@@ -24,9 +26,7 @@ export function initThemes(switcher) {
         button.type = 'button'
         button.dataset.setTheme = id
         button.dataset.i18nLabel = id
-        const name = document.createElement('span')
-        name.dataset.i18n = id
-        button.append(`${icon} `, name)
+        button.innerHTML = drawIcon(icon)
         button.addEventListener('click', () => applyTheme(id))
         switcher.append(button)
     }

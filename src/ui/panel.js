@@ -5,6 +5,7 @@ import {
 } from '../core/editor.js'
 import { branchPoints, formulaError, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
+import { icon } from '../core/icons.js'
 import { formulas, makeParams, presets } from '../core/presets.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
@@ -30,9 +31,9 @@ const button = (attrs, key) => `<button type="button" ${attrs}>${t(key)}</button
 function row(key, value) {
     const [min, max, step] = fields[key]
     return `<div class="field"><span>${t(key)}</span><div>
-        <button type="button" data-step="${-step}" aria-label="${t(key)} −">−</button>
+        <button type="button" data-step="${-step}" aria-label="${t(key)} -">${icon('minus')}</button>
         <input type="range" data-field="${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${t(key)}">
-        <button type="button" data-step="${step}" aria-label="${t(key)} +">+</button>
+        <button type="button" data-step="${step}" aria-label="${t(key)} +">${icon('plus')}</button>
         <input type="number" data-field="${key}" step="${step}" value="${value}" aria-label="${t(key)}">
     </div></div>`
 }
@@ -50,7 +51,9 @@ function shapesTab() {
         return `<button type="button" data-preset="${name}">${thumbnail(strokes, '-250 -250 500 500')}${t(name)}</button>`
     })
     return `<div class="cards">${cards.join('')}</div>
-        <div class="pair">${button('data-random', 'random')}${button('data-reset', 'reset')}</div>`
+        <div class="pair">
+            <button type="button" data-random>${icon('dice')}${t('random')}</button>
+            <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>`
 }
 
 function errorText(params, branch) {
@@ -80,13 +83,13 @@ function branchTab({ params, selected }) {
     const branch = params.branches[selected]
     const chips = params.branches.map((_, i) =>
         `<button type="button" data-branch="${i}" ${pressed(i === selected)}>${i + 1}</button>`)
-    const icon = (attrs, key, glyph) =>
-        `<button type="button" ${attrs} title="${t(key)}" aria-label="${t(key)}">${glyph}</button>`
+    const action = (attrs, key, name) =>
+        `<button type="button" ${attrs} title="${t(key)}" aria-label="${t(key)}">${icon(name)}</button>`
     const modes = [['line', t('line')], ['param', 'param'], ['y=f(x)', 'y=f(x)']].map(
         ([mode, name]) => `<button type="button" data-mode="${mode}" ${pressed(branch.mode === mode)}>${name}</button>`)
     return `<div class="chips">${chips.join('')}
-            ${icon('data-add', 'addBranch', '＋')}${icon('data-remove', 'removeBranch', '✕')}
-            ${icon('data-move="-1"', 'moveUp', '↑')}${icon('data-move="1"', 'moveDown', '↓')}</div>
+            ${action('data-add', 'addBranch', 'plus')}${action('data-remove', 'removeBranch', 'close')}
+            ${action('data-move="-1"', 'moveUp', 'up')}${action('data-move="1"', 'moveDown', 'down')}</div>
         ${row('angle', branch.angle)}${row('len', branch.len)}${row('dist', branch.dist)}
         ${row('branchThickness', branch.thickness)}
         <div class="field"><span>${t('mode')}</span><div class="choice">${modes.join('')}</div></div>
@@ -119,7 +122,7 @@ export function createPanel(element, state) {
             `<button type="button" role="tab" data-tab="${id}" ${pressed(state.tab === id)}>${t(key)}</button>`)
         element.classList.toggle('collapsed', state.collapsed)
         element.innerHTML = `<div class="tabs">${names.join('')}
-                <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${state.collapsed ? '▲' : '▼'}</button></div>
+                <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${icon(state.collapsed ? 'chevronUp' : 'chevronDown')}</button></div>
             <div class="panel-body">${tabs[state.tab][1](state)}</div>`
         const branch = state.params.branches[state.selected]
         const textarea = element.querySelector('[data-formula]')
