@@ -38,6 +38,7 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/ui/menu.js`, `download.js` | випадне меню та збереження файлу |
 | `src/core/svg.js`, `union.js` | SVG для різання: об'єднання прямокутників в один контур |
 | `src/ui/png.js` | картинка PNG на тлі теми |
+| `src/core/highlight.js` | підсвітка коду OpenSCAD |
 | `src/core/icons.js` | власні SVG-іконки; емодзі в інтерфейсі не використовуємо (перевіряє тест) |
 | `src/core/geometry.js` | формули, лінії сніжинки, кільце вушка |
 | `src/core/loop.js` | розміри та кріплення вушка |
