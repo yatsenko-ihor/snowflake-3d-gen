@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "start": "vite build && vite preview",
     "test": "node --test",
+    "single": "node scripts/single-file.js",
     "deploy": "./deploy.sh"
   },
   "devDependencies": {
