@@ -273,6 +273,47 @@ h1 .icon {
     height: 22px;
 }
 
+/* the author's contacts */
+
+.popup {
+    margin: auto;
+    width: min(340px, calc(100vw - 24px));
+    padding: 18px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+
+.popup::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.popup header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.popup h2 {
+    font: 600 19px Georgia, serif;
+}
+
+.popup [data-close] {
+    padding: 6px;
+    border-radius: 50%;
+}
+
+.popup p {
+    margin-top: 10px;
+}
+
+.popup a {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
 /* formula help */
 
 .hint-row {
@@ -923,6 +964,14 @@ select {
     .switches button {
         padding: 6px 7px;
         gap: 3px;
+    }
+}
+
+/* the smallest phones: drop the decorative icons of the file buttons */
+@media (max-width: 340px) {
+    #open-model .icon,
+    #export [data-icon='chevronDown'] .icon {
+        display: none;
     }
 }
 

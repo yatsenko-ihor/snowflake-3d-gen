@@ -1,5 +1,6 @@
 export const dictionaries = {
     uk: {
+        author: 'Автор',
         loopShape: 'Форма вушка',
         circle: 'Коло',
         triangle: 'Трикутник',
@@ -124,6 +125,7 @@ export const dictionaries = {
         hintTouch: 'Один палець: обертати · два: масштаб і зсув',
     },
     en: {
+        author: 'Author',
         loopShape: 'Loop shape',
         circle: 'Circle',
         triangle: 'Triangle',

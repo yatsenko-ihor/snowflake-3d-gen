@@ -40,11 +40,21 @@
         <div class="switches">
             <div id="theme-switch" class="segmented" role="group" data-i18n-label="theme"></div>
             <div id="lang-switch" class="segmented" role="group" data-i18n-label="language"></div>
+            <button id="open-about" type="button" data-i18n-label="author" aria-haspopup="dialog"><i data-icon="user"></i></button>
         </div>
     </header>
 
     <button id="grow" type="button"></button>
     <p id="notice" role="status" hidden></p>
+
+    <dialog id="about" class="popup">
+        <header>
+            <h2 data-i18n="author"></h2>
+            <button type="button" data-close data-i18n-label="close"><i data-icon="close"></i></button>
+        </header>
+        <p>Ihor Yatsenko</p>
+        <p><a href="mailto:yatsenko.ihor@gmail.com">yatsenko.ihor@gmail.com</a></p>
+    </dialog>
 
     <aside id="panel" class="panel"></aside>
 

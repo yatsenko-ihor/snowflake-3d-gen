@@ -76,6 +76,13 @@ initOpenModel(
     }
 )
 
+const about = document.getElementById('about')
+document.getElementById('open-about').addEventListener('click', () => about.showModal())
+// a click on the dialog itself is a click on the backdrop around it
+about.addEventListener('click', (e) => {
+    if (e.target === about || e.target.closest('[data-close]')) about.close()
+})
+
 createMenu(document.getElementById('export'), document.getElementById('export-list'), {
     json: () =>
         download(`${snowflake.name}.json`, serialize(state.params), 'application/json'),

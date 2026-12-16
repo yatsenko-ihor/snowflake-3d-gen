@@ -16,6 +16,7 @@ const paths = {
     rotate: 'M20 12a8 8 0 11-3-6.2M20 3v4h-4',
     download: 'M12 3v12M7 10l5 5 5-5M4 20h16',
     upload: 'M12 15V3M7 8l5-5 5 5M4 20h16',
+    user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6',
     edit: 'M4 20l4-1L19 8a2 2 0 00-3-3L5 16zM14 7l3 3',
     square: 'M5 5h14v14H5z',
     cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
