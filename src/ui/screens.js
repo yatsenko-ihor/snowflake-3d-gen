@@ -100,14 +100,15 @@ export function createScreens(state) {
         setTimeout(() => (label.textContent = t('copy')), 1200)
     })
 
-    // the header height changes with the screen width and the theme
+    // the header height changes with the screen width and the theme; a theme
+    // changes only the padding, so the observer has to watch the border box
     const header = document.querySelector('.topbar')
     new ResizeObserver(() =>
         document.documentElement.style.setProperty(
             '--header-bottom',
             `${header.getBoundingClientRect().bottom}px`
         )
-    ).observe(header)
+    ).observe(header, { box: 'border-box' })
 
     show('edit')
 
