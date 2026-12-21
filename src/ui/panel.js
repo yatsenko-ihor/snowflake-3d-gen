@@ -184,8 +184,12 @@ function lsystemTab({ params }) {
             <button type="button" data-info="lsystem" title="${t('lsystemInfoTitle')}" aria-label="${t('lsystemInfoTitle')}">${icon('info')}</button>
         </div>
         <div class="cards">${cards.join('')}</div>
-        <div class="field"><span>${t('lsAxiom')}</span><input type="text" data-ls="axiom" class="wide-input" spellcheck="false" autocapitalize="off" maxlength="200" aria-label="${t('lsAxiom')}"></div>
-        <div class="field"><span>${t('lsRules')}</span><textarea data-ls="rules" spellcheck="false" autocapitalize="off" aria-label="${t('lsRules')}"></textarea></div>
+        <div class="field"><div class="label-row"><span>${t('lsAxiom')}</span>
+            <button type="button" data-info="lsystem" title="${t('lsystemInfoTitle')}" aria-label="${t('lsystemInfoTitle')}">${icon('info')}</button></div>
+            <input type="text" data-ls="axiom" class="wide-input" spellcheck="false" autocapitalize="off" maxlength="200" aria-label="${t('lsAxiom')}"></div>
+        <div class="field"><div class="label-row"><span>${t('lsRules')}</span>
+            <button type="button" data-info="lsystem" title="${t('lsystemInfoTitle')}" aria-label="${t('lsystemInfoTitle')}">${icon('info')}</button></div>
+            <textarea data-ls="rules" spellcheck="false" autocapitalize="off" aria-label="${t('lsRules')}"></textarea></div>
         <p class="error" role="status" data-ls-error>${error}</p>
         <p class="hint" role="status" data-ls-note>${note}</p>
         ${row('lAngle', params.lsystem.angle)}${row('lHeading', params.lsystem.heading)}${row('lDepth', params.lsystem.depth)}
