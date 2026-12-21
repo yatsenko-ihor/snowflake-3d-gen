@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { grownStrokes, loopRing, snowflakeStrokes } from '../src/core/geometry.js'
+import { grownStrokes, loopRing, snowflakeStrokes, toothError } from '../src/core/geometry.js'
 import { koch } from '../src/core/koch.js'
 import { bounds, generatePolygons } from '../src/core/polygons.js'
 import { makeParams } from '../src/core/presets.js'
@@ -84,4 +84,77 @@ test('a model file keeps the method and limits the depth', () => {
         const text = serialize({ ...makeParams(), method: 'koch', kochDepth: given })
         assert.equal(parseModel(text).kochDepth, expected, `${given}`)
     }
+})
+
+const withTooth = (mode, formula, overrides) =>
+    fractal({ kochTooth: { mode, formula }, ...overrides })
+
+test('a tooth formula changes the line but keeps the size and the corners', () => {
+    const classic = snowflakeStrokes(fractal({ kochDepth: 2 }))[0].points
+    for (const formula of ['Math.sin(x*Math.PI)*0.3', '-Math.max(0, 0.5 - Math.abs(x - 0.5))*0.6', '(x*3 % 1)*0.2']) {
+        const p = withTooth('y=f(x)', formula, { kochDepth: 2 })
+        const points = snowflakeStrokes(p)[0].points
+        assert.notDeepEqual(points, classic)
+        const radius = Math.max(...points.map(([x, y]) => Math.hypot(x, y)))
+        assert.ok(Math.abs(radius - 50) < 1e-6, `${formula}: ${radius}`)
+        // the top corner of the triangle stays on the axis, near the edge
+        assert.ok(points.some(([x, y]) => Math.abs(x) < 1e-6 && y < -40 && y > -50.001), formula)
+    }
+})
+
+test('the classic bump written as a formula gives the classic line', () => {
+    const formula = 'Math.max(0, Math.min(x - 1/3, 2/3 - x))*Math.sqrt(3)'
+    const classic = snowflakeStrokes(fractal({ kochDepth: 2 }))[0].points
+    const custom = snowflakeStrokes(withTooth('y=f(x)', formula, { kochDepth: 2 }))[0].points
+    assert.equal(custom.length, classic.length)
+    custom.forEach(([x, y], i) => assert.ok(Math.hypot(x - classic[i][0], y - classic[i][1]) < 1e-6, `${i}`))
+})
+
+test('a param tooth works and its ends are put on (0, 0) and (1, 0)', () => {
+    const p = withTooth('param', 't + 0.2, Math.sin(t*Math.PI)*0.3', { kochDepth: 1 })
+    const points = snowflakeStrokes(p)[0].points
+    assert.ok(points.length > 3 * 10)
+    assert.ok(Math.abs(Math.max(...points.map(([x, y]) => Math.hypot(x, y))) - 50) < 1e-6)
+})
+
+test('a deep line with a formula keeps a sensible number of segments', () => {
+    for (const kochDepth of [1, 2, 3, 4]) {
+        const points = snowflakeStrokes(withTooth('y=f(x)', 'Math.sin(x*Math.PI)*0.3', { kochDepth }))[0].points
+        assert.ok(points.length < 4000, `depth ${kochDepth}: ${points.length}`)
+    }
+})
+
+test('a broken formula draws the classic line and the editor reports it', () => {
+    const classic = snowflakeStrokes(fractal())
+    for (const formula of ['x +', 'nothing*2', '1/0', 'x, x']) {
+        const p = withTooth('y=f(x)', formula)
+        assert.deepEqual(snowflakeStrokes(p), classic, formula)
+        assert.ok(toothError(p.kochTooth), formula)
+    }
+    assert.equal(toothError({ mode: 'y=f(x)', formula: 'Math.sin(x*3)*0.2' }), null)
+    assert.equal(toothError({ mode: 'line', formula: '' }), null)
+})
+
+test('the loop neck of a custom tooth touches the line and the whole is one piece', () => {
+    for (const formula of ['Math.sin(x*Math.PI)*0.3', '(x*3 % 1)*0.2', '-Math.sin(x*Math.PI)*0.25']) {
+        const p = withTooth('y=f(x)', formula, { loopEnabled: true, thickness: 1.6, kochDepth: 2 })
+        const loops = unionOutline(generatePolygons(p))
+        const outer = loops.filter(
+            (loop) => loops.filter((other) => other !== loop && inside(loop[0], other)).length === 0
+        )
+        assert.equal(outer.length, 1, formula)
+    }
+})
+
+test('a model file keeps the tooth and drops the editor notes', () => {
+    const p = withTooth('y=f(x)', 'Math.sin(x*Math.PI)*0.3', { method: 'koch' })
+    p.kochTooth.drafts = { param: 'x' }
+    const text = serialize(p)
+    assert.doesNotMatch(text, /drafts/)
+    const back = parseModel(text)
+    assert.deepEqual(back.kochTooth, { mode: 'y=f(x)', formula: 'Math.sin(x*Math.PI)*0.3' })
+    assert.deepEqual(snowflakeStrokes(back), snowflakeStrokes(p))
+    const odd = parseModel(text.replace('"y=f(x)"', '"evil"').replace(/Math.sin\(x\*Math.PI\)\*0.3/, 'x'.repeat(900)))
+    assert.equal(odd.kochTooth.mode, 'line')
+    assert.ok(odd.kochTooth.formula.length <= 500)
 })

@@ -1,7 +1,7 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
 // All lengths are millimetres.
 import { crystal } from './dla.js'
-import { koch } from './koch.js'
+import { koch, levelsOf } from './koch.js'
 import { compileExpression } from './expression.js'
 import { loopGeometry, loopOutline } from './loop.js'
 
@@ -30,11 +30,11 @@ function compile(mode, formula) {
 
 // Points of one branch in its own frame: x along the branch, y to its side.
 // Throws if the formula does not work.
-function sample(params, branch) {
+function sample(params, branch, count = SAMPLES) {
     const blen = branchLength(params, branch)
     const f = compile(branch.mode, branch.formula)
-    return Array.from({ length: SAMPLES + 1 }, (_, i) => {
-        const t = i / SAMPLES
+    return Array.from({ length: count + 1 }, (_, i) => {
+        const t = i / count
         let point
         if (branch.mode === 'param') point = f({ t, L: params.length, blen })
         else {
@@ -144,11 +144,56 @@ export const isKoch = (params) => params.method === 'koch'
 // the methods that draw the whole shape themselves: no stem, no branches to edit
 export const isGenerated = (params) => isCrystal(params) || isKoch(params)
 
-const kochOf = (params) => koch({ depth: params.kochDepth, radius: params.length })
+// A custom tooth is a branch of length 1: x goes along the segment, y out of it.
+// Every level multiplies the segments, so a deep line gets a coarser tooth.
+const UNIT = { length: 1 }
+const TOOTH_SEGMENTS = 1000
+const MAX_TOOTH = 5
+
+export const toothError = (tooth) => formulaError(UNIT, { len: 1, ...tooth })
+
+// A straight piece of the tooth is one segment, however many samples it has:
+// every segment grows its own tooth on the next level.
+function straighten(points) {
+    const result = [points[0]]
+    for (let i = 1; i < points.length - 1; i++) {
+        const [ax, ay] = result[result.length - 1]
+        const [x, y] = points[i]
+        const [bx, by] = points[i + 1]
+        const cross = (x - ax) * (by - y) - (y - ay) * (bx - x)
+        const same = (x - ax) * (bx - x) + (y - ay) * (by - y) > 0
+        if (Math.abs(cross) > 1e-9 || !same) result.push(points[i])
+    }
+    result.push(points[points.length - 1])
+    return result
+}
+
+// the points of a tooth from (0, 0) to (1, 0), or null for the classic one
+export function toothPoints(tooth, count = SAMPLES) {
+    if (!tooth || !usesFormula(tooth)) return null
+    try {
+        const points = sample(UNIT, { len: 1, ...tooth }, count).map(([x, y]) => [
+            Math.min(MAX_TOOTH, Math.max(-MAX_TOOTH, x)),
+            Math.min(MAX_TOOTH, Math.max(-MAX_TOOTH, y)),
+        ])
+        // the line must go on from one segment to the next
+        points[0] = [0, 0]
+        points[count] = [1, 0]
+        return straighten(points)
+    } catch {
+        return null // the editor shows the message from toothError
+    }
+}
+
+function kochOf(params) {
+    const levels = levelsOf(params.kochDepth)
+    const count = Math.min(SAMPLES, Math.max(3, Math.floor(TOOTH_SEGMENTS ** (1 / levels))))
+    return koch({ depth: levels, radius: params.length, tooth: toothPoints(params.kochTooth, count) })
+}
 
 // the closed line of the Koch snowflake and the neck to the loop
 function kochStrokes(params) {
-    const { points, top } = kochOf(params)
+    const { points, top, corner, arrival } = kochOf(params)
     const width = lineWidth(params.thickness)
     // the line goes once more over its first segment, so the ends do not leave
     // a notch at the tip where they meet
@@ -156,7 +201,8 @@ function kochStrokes(params) {
     if (params.loopEnabled) {
         const { offset, drop } = loopGeometry(params)
         const end = top + offset - drop
-        if (end > top) strokes.push({ start: top, points: [[0, -top], [0, -end]], width })
+        // the neck starts at the top corner, which the line reaches half way round
+        if (end > corner) strokes.push({ start: arrival, points: [[0, -corner], [0, -end]], width })
     }
     return strokes
 }

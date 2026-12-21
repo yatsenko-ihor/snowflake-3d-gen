@@ -8,6 +8,19 @@ export const formulas = {
     leaf: ['param', 'blen*Math.sin(t*Math.PI), blen*0.25*Math.sin(2*t*Math.PI)'],
 }
 
+// Teeth of the Koch method: x goes from 0 to 1 along a segment, y is the height
+// out of it as a part of the segment (blen is 1). [mode, formula]
+export const toothFormulas = {
+    toothSpike: ['y=f(x)', 'Math.max(0, 0.5 - Math.abs(x - 0.5))'],
+    toothRound: ['y=f(x)', 'Math.sin(x*Math.PI)*0.3'],
+    toothWave: ['y=f(x)', 'Math.sin(x*Math.PI*2)*0.15'],
+    toothDent: ['y=f(x)', '-Math.max(0, 0.5 - Math.abs(x - 0.5))*0.6'],
+    toothSaw: ['y=f(x)', '(x*3 % 1)*0.2'],
+}
+
+// what a mode of the tooth shows before the user types
+export const toothDefaults = { 'y=f(x)': toothFormulas.toothRound[1], param: 't, Math.sin(t*Math.PI)*0.3' }
+
 // examples of the formula help: [name key, mode, formula]
 export const helpExamples = [
     ['helpSlope', 'y=f(x)', 'x*0.4'],
@@ -46,6 +59,7 @@ export function makeParams(name = 'classic') {
         seed: 1, // which crystal
         stickiness: 1, // 0.05..1: the higher, the more airy the crystal
         kochDepth: 3, // 1..4: how many times the sides of the Koch snowflake grow bumps
+        kochTooth: { mode: 'line', formula: '' }, // 'line': the classic bump, else a formula
         length: 50, // arm, mm: half of the diameter
         height: 3, // printed height, mm
         thickness: preset.thickness,

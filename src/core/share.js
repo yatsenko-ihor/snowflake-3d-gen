@@ -40,7 +40,12 @@ function readBranch(source) {
 export function serialize(params) {
     // drafts and the typing state belong to the editor, not to the model
     const bare = ({ drafts, auto, ...rest }) => rest
-    const model = { ...params, stem: bare(params.stem), branches: params.branches.map(bare) }
+    const model = {
+        ...params,
+        stem: bare(params.stem),
+        kochTooth: bare(params.kochTooth ?? {}),
+        branches: params.branches.map(bare),
+    }
     return JSON.stringify({ format: FORMAT, version: 1, params: model }, null, 2) + '\n'
 }
 
@@ -61,6 +66,7 @@ export function parseModel(text) {
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
     if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color
     params.stem = { len: 1, ...formulaOf(source.stem ?? {}) }
+    params.kochTooth = formulaOf(source.kochTooth ?? {})
     params.branches = source.branches.slice(0, MAX_BRANCHES).map(readBranch)
     return params
 }
