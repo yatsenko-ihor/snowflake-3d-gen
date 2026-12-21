@@ -8,7 +8,7 @@ import { createGrowth } from './ui/growth'
 import { createHandles } from './ui/handles'
 import { createPanel } from './ui/panel'
 import snowflake from './methods/snowflake'
-import { armReach, isCrystal, loopRing } from './core/geometry'
+import { armReach, isGenerated, loopRing } from './core/geometry'
 import { generateSCAD } from './core/openscad'
 import { generatePolygons } from './core/polygons'
 import { polygonsToStl } from './core/model3d'
@@ -61,7 +61,7 @@ function frame() {
     const reach = Math.max(armReach(p), ...(ring?.outer.map(([x, y]) => Math.hypot(x, y)) ?? []))
     clear(area, reach * 1.07)
     snowflake.draw(ctx, p, progress)
-    if (progress === 1 && !isCrystal(p)) drawHandles(ctx)
+    if (progress === 1 && !isGenerated(p)) drawHandles(ctx)
 }
 frame()
 

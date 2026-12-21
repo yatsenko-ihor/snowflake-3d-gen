@@ -14,6 +14,7 @@ const ranges = {
     stemThickness: [0.1, 50],
     rotationStep: [5, 360],
     stickiness: [0.05, 1],
+    kochDepth: [1, 4],
     loopRadius: [1.5, 100],
     loopOffset: [0, 500],
     seed: [0, 4294967295],
@@ -54,7 +55,8 @@ export function parseModel(text) {
     for (const [key, range] of Object.entries(ranges))
         params[key] = number(source[key], range, params[key])
     params.seed = Math.round(params.seed)
-    params.method = oneOf(source.method, ['branches', 'dla'], 'branches')
+    params.kochDepth = Math.round(params.kochDepth)
+    params.method = oneOf(source.method, ['branches', 'dla', 'koch'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
     if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color

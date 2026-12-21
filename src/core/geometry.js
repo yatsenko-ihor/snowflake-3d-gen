@@ -1,6 +1,7 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
 // All lengths are millimetres.
 import { crystal } from './dla.js'
+import { koch } from './koch.js'
 import { compileExpression } from './expression.js'
 import { loopGeometry, loopOutline } from './loop.js'
 
@@ -139,6 +140,26 @@ export const toArm = (angle, x, y) => [
 ]
 
 export const isCrystal = (params) => params.method === 'dla'
+export const isKoch = (params) => params.method === 'koch'
+// the methods that draw the whole shape themselves: no stem, no branches to edit
+export const isGenerated = (params) => isCrystal(params) || isKoch(params)
+
+const kochOf = (params) => koch({ depth: params.kochDepth, radius: params.length })
+
+// the closed line of the Koch snowflake and the neck to the loop
+function kochStrokes(params) {
+    const { points, top } = kochOf(params)
+    const width = lineWidth(params.thickness)
+    // the line goes once more over its first segment, so the ends do not leave
+    // a notch at the tip where they meet
+    const strokes = [{ start: 0, points: [...points, points[1]], width }]
+    if (params.loopEnabled) {
+        const { offset, drop } = loopGeometry(params)
+        const end = top + offset - drop
+        if (end > top) strokes.push({ start: top, points: [[0, -top], [0, -end]], width })
+    }
+    return strokes
+}
 
 function crystalOf(params) {
     const width = lineWidth(params.thickness)
@@ -173,15 +194,16 @@ function crystalStrokes(params) {
     // the loop may sit above the crystal: a straight neck reaches up to it
     if (params.loopEnabled) {
         const { offset, drop } = loopGeometry(params)
-        const end = crystalTop(params) + offset - drop
+        const end = generatedTop(params) + offset - drop
         if (end > top)
             strokes.push({ start: top, points: [[0, -top], [0, -end]], width })
     }
     return strokes
 }
 
-// how high the crystal reaches above its centre
-function crystalTop(params) {
+// how high the crystal or the Koch snowflake reaches above its centre
+function generatedTop(params) {
+    if (isKoch(params)) return kochOf(params).top
     const { lines } = crystalOf(params)
     let top = 0
     for (let arm = 0; arm < armCount(params); arm++) {
@@ -194,6 +216,7 @@ function crystalTop(params) {
 
 // how far the arm with the loop reaches from the centre
 export function armReach(params) {
+    if (isKoch(params)) return Math.max(params.length, kochOf(params).reach)
     if (isCrystal(params)) return Math.max(params.length, crystalOf(params).reach)
     return Math.max(params.length, ...stemPoints(params).map(([x, y]) => Math.hypot(x, y)))
 }
@@ -206,6 +229,7 @@ export function armCount(params) {
 // Every line of the snowflake as { points, width }. The first arm points up
 // and carries the loop; y grows downwards, as on the screen.
 export function snowflakeStrokes(params) {
+    if (isKoch(params)) return kochStrokes(params)
     if (isCrystal(params)) return crystalStrokes(params)
     const step = (params.rotationStep * Math.PI) / 180
     const strokes = []
@@ -253,7 +277,7 @@ export function loopRing(params) {
     const { offset, outerR, innerR } = loopGeometry(params)
     let x = 0
     let y
-    if (isCrystal(params)) y = -(crystalTop(params) + offset)
+    if (isGenerated(params)) y = -(generatedTop(params) + offset)
     else {
         const end = stemAt(stemPoints(params), 1)
         ;[x, y] = toArm(

@@ -44,6 +44,7 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/core/share.js`, `src/ui/open-model.js` | модель у JSON: збереження, перевірка, відкриття |
 | `src/ui/formula-help.js` | вікно «i» з поясненням формул і прикладами |
 | `src/core/dla.js` | метод DLA: кристал як дерево коротких ліній; `params.method = 'dla'`, той самий `seed` дає той самий кристал |
+| `src/core/koch.js` | метод «Фрактал»: замкнена лінія сніжинки Коха; `params.method = 'koch'`, `params.kochDepth` 1–4 |
 | `src/ui/growth.js` | кнопка «Ріст»; саму геометрію росту дає `grownStrokes` у `geometry.js` |
 | `src/core/icons.js` | власні SVG-іконки; емодзі в інтерфейсі не використовуємо (перевіряє тест) |
 | `src/core/geometry.js` | формули, лінії сніжинки, кільце вушка |
