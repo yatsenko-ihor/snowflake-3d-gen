@@ -23,3 +23,10 @@ test('the ready-made crystals set a seed and a stickiness', async () => {
     assert.deepEqual(crystals.starry, { seed: 3, stickiness: 0.6 })
     assert.deepEqual(crystals.lacy, { seed: 6, stickiness: 0.2 })
 })
+
+test('every Koch example sets the same numbers', async () => {
+    const { kochExamples } = await import('../src/core/presets.js')
+    const keys = Object.keys(kochExamples.threeRings).sort()
+    for (const own of Object.values(kochExamples)) assert.deepEqual(Object.keys(own).sort(), keys)
+    assert.equal(kochExamples.triangles.kochFill, true)
+})
