@@ -27,6 +27,12 @@ export const lsystems = {
 // the L-system of a model without the line width, which is a setting of its own
 export const systemOf = ({ thickness, ...system }) => system
 
+// Ready-made Koch snowflakes with copies inside, held together by spokes
+export const kochExamples = {
+    threeRings: { kochDepth: 3, kochRings: 3, kochTwist: 20, kochSpokes: true },
+    twoRings: { kochDepth: 3, kochRings: 2, kochScale: 0.55, kochTwist: 0, kochSpokes: true },
+}
+
 // Ready-made crystals of the DLA method: the number that picks the crystal, and its stickiness
 export const crystals = {
     starry: { seed: 3, stickiness: 0.6 },
@@ -40,7 +46,6 @@ export const reiters = {
     star: { alpha: 1, beta: 0.4, gamma: 0.0001 },
     ribs: { alpha: 1, beta: 0.6, gamma: 0.0001 },
     lace: { alpha: 1, beta: 0.7, gamma: 0.0001 },
-    bold: { alpha: 1, beta: 0.45, gamma: 0.005 },
     plate: { alpha: 1, beta: 0.8, gamma: 0.0001 },
 }
 
