@@ -35,6 +35,7 @@ export const reiters = {
     ribs: { alpha: 1, beta: 0.6, gamma: 0.0001 },
     lace: { alpha: 1, beta: 0.7, gamma: 0.0001 },
     bold: { alpha: 1, beta: 0.45, gamma: 0.005 },
+    plate: { alpha: 1, beta: 0.8, gamma: 0.0001 },
 }
 
 // Teeth of the Koch method: x goes from 0 to 1 along a segment, y is the height

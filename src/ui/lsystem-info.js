@@ -3,10 +3,8 @@
 // cannot disagree with it.
 import { expand, lsystem, parseRules } from '../core/lsystem.js'
 import { t } from '../core/i18n.js'
-import { icon } from '../core/icons.js'
+import { escape, openTabDialog } from './tab-dialog.js'
 import { lsystems, systemOf } from '../core/presets.js'
-
-const escape = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // a drawing of a system, with a dot where the turtle starts
 function picture(system, { depth = 0, width = 3 } = {}) {
@@ -88,30 +86,5 @@ function dragonExample() {
 export const lsystemInfoTabs = { basics: basics, koch: kochExample, dragon: dragonExample }
 
 // opens the popup; `use(name)` is called for the button of an example
-export function openLSystemInfo(use) {
-    const dialog = document.createElement('dialog')
-    dialog.className = 'formula-help'
-    const ids = Object.keys(lsystemInfoTabs)
-    dialog.innerHTML = `<header><h2>${escape(t('lsystemInfoTitle'))}</h2>
-            <button type="button" data-close aria-label="${t('close')}">${icon('close')}</button></header>
-        <div class="info-tabs" role="tablist">${ids
-            .map((id, i) => `<button type="button" role="tab" data-tab="${id}" aria-pressed="${i === 0}">${t(`lsiTab_${id}`)}</button>`)
-            .join('')}</div>
-        ${ids.map((id, i) => `<section data-panel="${id}" ${i ? 'hidden' : ''}>${lsystemInfoTabs[id]()}</section>`).join('')}
-        <p><a href="${escape(t('lsystemWikiUrl'))}" target="_blank" rel="noopener noreferrer">${escape(t('lsystemWiki'))}</a></p>`
-    dialog.addEventListener('click', (e) => {
-        const tab = e.target.closest('[data-tab]')
-        if (tab) {
-            for (const other of dialog.querySelectorAll('[data-tab]')) other.setAttribute('aria-pressed', other === tab)
-            for (const panel of dialog.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== tab.dataset.tab
-            return
-        }
-        const example = e.target.closest('[data-use]')
-        if (example) use(example.dataset.use)
-        // a click on the dialog itself is a click on the backdrop around it
-        if (example || e.target === dialog || e.target.closest('[data-close]')) dialog.close()
-    })
-    dialog.addEventListener('close', () => dialog.remove())
-    document.body.append(dialog)
-    dialog.showModal()
-}
+export const openLSystemInfo = (use) =>
+    openTabDialog({ title: 'lsystemInfoTitle', prefix: 'lsi', tabs: lsystemInfoTabs, wiki: 'lsystemWiki', wikiUrl: 'lsystemWikiUrl', use })
