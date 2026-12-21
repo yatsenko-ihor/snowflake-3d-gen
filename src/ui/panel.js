@@ -19,6 +19,7 @@ import {
 import { openFormulaHelp } from './formula-help.js'
 import { openInfo } from './info.js'
 import { openLSystemInfo } from './lsystem-info.js'
+import { openReiterInfo } from './reiter-info.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
 const fields = {
@@ -421,6 +422,14 @@ export function createPanel(element, state) {
             openLSystemInfo((name) => {
                 params.lsystem = systemOf(lsystems[name])
                 params.thickness = lsystems[name].thickness
+                render()
+            })
+            return
+        }
+        if (d.info === 'reiter') {
+            openReiterInfo((name) => {
+                const own = reiters[name]
+                Object.assign(params, { reiterRule: 'water', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
                 render()
             })
             return
