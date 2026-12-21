@@ -12,6 +12,7 @@ import { loopOutline, loopShapes } from '../core/loop.js'
 import { modelSize } from '../core/polygons.js'
 import { formulas, makeParams, presets, toothDefaults, toothFormulas } from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
+import { openInfo } from './info.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
 const fields = {
@@ -119,7 +120,10 @@ function branchTab({ params, selected }) {
 }
 
 function crystalTab({ params }) {
-    return `<p class="hint">${t('crystalHint')}</p>
+    return `<div class="hint-row">
+            <p class="hint">${t('crystalHint')}</p>
+            <button type="button" data-info="crystal" title="${t('crystalInfoTitle')}" aria-label="${t('crystalInfoTitle')}">${icon('info')}</button>
+        </div>
         <div class="pair">
             <button type="button" data-crystal>${icon('dice')}${t('newCrystal')}</button>
             <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>
@@ -300,6 +304,10 @@ export function createPanel(element, state) {
         if (!target) return
         const d = target.dataset
         const { params, selected } = state
+        if (d.info) {
+            openInfo(d.info)
+            return
+        }
         if ('help' in d) {
             const chosen = edited()
             openFormulaHelp((mode, formula) => {
