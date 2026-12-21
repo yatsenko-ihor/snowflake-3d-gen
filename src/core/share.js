@@ -2,6 +2,7 @@
 // anyone, so every value is checked before it is used.
 import { limits, MAX_BRANCHES } from './editor.js'
 import { loopShapes } from './loop.js'
+import { MAX_DEPTH, MAX_RULES, MAX_TEXT } from './lsystem.js'
 import { makeBranch, makeParams } from './presets.js'
 
 const FORMAT = 'snowflake-lab'
@@ -37,6 +38,18 @@ function readBranch(source) {
     return Object.assign(branch, formulaOf(source ?? {}))
 }
 
+function readLSystem(source) {
+    const base = makeParams().lsystem
+    const text = (value, fallback, max) => (typeof value === 'string' ? value.slice(0, max) : fallback)
+    return {
+        axiom: text(source?.axiom, base.axiom, MAX_TEXT),
+        rules: text(source?.rules, base.rules, MAX_RULES * (MAX_TEXT + 4)),
+        angle: number(source?.angle, [1, 360], base.angle),
+        heading: number(source?.heading, [-360, 360], base.heading),
+        depth: Math.round(number(source?.depth, [1, MAX_DEPTH], base.depth)),
+    }
+}
+
 export function serialize(params) {
     // drafts and the typing state belong to the editor, not to the model
     const bare = ({ drafts, auto, ...rest }) => rest
@@ -61,12 +74,13 @@ export function parseModel(text) {
         params[key] = number(source[key], range, params[key])
     params.seed = Math.round(params.seed)
     params.kochDepth = Math.round(params.kochDepth)
-    params.method = oneOf(source.method, ['branches', 'dla', 'koch'], 'branches')
+    params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
     if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color
     params.stem = { len: 1, ...formulaOf(source.stem ?? {}) }
     params.kochTooth = formulaOf(source.kochTooth ?? {})
+    params.lsystem = readLSystem(source.lsystem)
     params.branches = source.branches.slice(0, MAX_BRANCHES).map(readBranch)
     return params
 }

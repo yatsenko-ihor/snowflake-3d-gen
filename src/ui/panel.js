@@ -4,13 +4,17 @@ import {
     MAX_RAYS, removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
 import {
-    armCount, branchPoints, formulaError, isCrystal, isKoch, MIN_WIDTH, snowflakeStrokes, toothError, toothPoints,
+    armCount, branchPoints, formulaError, isCrystal, isGenerated, isKoch, isLSystem, lsystemInfo, MIN_WIDTH,
+    snowflakeStrokes, toothError, toothPoints,
 } from '../core/geometry.js'
+import { lsystem, MAX_DEPTH } from '../core/lsystem.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { loopOutline, loopShapes } from '../core/loop.js'
 import { modelSize } from '../core/polygons.js'
-import { formulas, makeParams, presets, toothDefaults, toothFormulas } from '../core/presets.js'
+import {
+    formulas, lsystems, makeParams, presets, systemOf, toothDefaults, toothFormulas,
+} from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
 import { openInfo } from './info.js'
 
@@ -27,11 +31,16 @@ const fields = {
     rayCount: [1, 24, 1],
     stickiness: [0.05, 1, 0.05],
     kochDepth: [1, 4, 1],
+    lAngle: [1, 180, 1],
+    lHeading: [-180, 180, 5],
+    lDepth: [1, MAX_DEPTH, 1],
     loopRadius: [2, 12, 0.5],
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
 const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, loopRadius: 1.5, loopOffset: 0 }
+// the numbers of the L-system: [key in params.lsystem, smallest, largest]
+const lsystemKeys = { lAngle: ['angle', 1, 360], lHeading: ['heading', -360, 360], lDepth: ['depth', 1, MAX_DEPTH] }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
 
 const pressed = (on) => `aria-pressed="${on}"`
@@ -155,6 +164,34 @@ function kochTab({ params }) {
         ${toothEditor(params)}`
 }
 
+// the texts of the L-system, as the editor shows them
+function lsystemMessages(params) {
+    const info = lsystemInfo(params)
+    const error = [info.errors.length ? t('lsErrorRule').replace('{detail}', info.errors[0]) : '']
+    if (!info.segments) error.push(t('lsEmpty'))
+    const note = info.segments && info.limited ? t('lsLimited').replace('{depth}', info.depth) : ''
+    return { error: error.filter(Boolean).join(' '), note }
+}
+
+function lsystemTab({ params }) {
+    const cards = Object.keys(lsystems).map((name) => {
+        const { strokes } = lsystem({ ...lsystems[name], radius: 50 })
+        return `<button type="button" data-lsystem="${name}">${thumbnail(strokes, '-56 -56 112 112', 1.6)}${t(`ls_${name}`)}</button>`
+    })
+    const { error, note } = lsystemMessages(params)
+    return `<div class="hint-row">
+            <p class="hint">${t('lsystemHint')}</p>
+            <button type="button" data-info="lsystem" title="${t('lsystemInfoTitle')}" aria-label="${t('lsystemInfoTitle')}">${icon('info')}</button>
+        </div>
+        <div class="cards">${cards.join('')}</div>
+        <div class="field"><span>${t('lsAxiom')}</span><input type="text" data-ls="axiom" class="wide-input" spellcheck="false" autocapitalize="off" maxlength="200" aria-label="${t('lsAxiom')}"></div>
+        <div class="field"><span>${t('lsRules')}</span><textarea data-ls="rules" spellcheck="false" autocapitalize="off" aria-label="${t('lsRules')}"></textarea></div>
+        <p class="error" role="status" data-ls-error>${error}</p>
+        <p class="hint" role="status" data-ls-note>${note}</p>
+        ${row('lAngle', params.lsystem.angle)}${row('lHeading', params.lsystem.heading)}${row('lDepth', params.lsystem.depth)}
+        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
+}
+
 function loopShapeChoice(params) {
     const options = loopShapes.map((name) => {
         const points = loopOutline(name, 0, 0, 5).join(' ')
@@ -166,14 +203,14 @@ function loopShapeChoice(params) {
 }
 
 function detailsTab({ params }) {
-    const crystalMode = isCrystal(params) || isKoch(params)
+    const generated = isGenerated(params)
     // the stem belongs to the branches method only
-    const stem = crystalMode ? '' : `<h3>${t('stem')}</h3>
+    const stem = generated ? '' : `<h3>${t('stem')}</h3>
         ${modeChoice(params.stem)}
         ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
-        ${crystalMode ? '' : row('stemThickness', params.stemThickness)}${isKoch(params) ? '' : row('rayCount', armCount(params))}
+        ${generated ? '' : row('stemThickness', params.stemThickness)}${isKoch(params) || isLSystem(params) ? '' : row('rayCount', armCount(params))}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         ${stem}
         <h3>${t('loop')}</h3>
@@ -190,11 +227,13 @@ function detailsTab({ params }) {
 
 const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], details: ['details', detailsTab] }
 const crystalTabs = { shape: ['crystal', crystalTab], details: tabs.details }
-const kochTabs = { shape: ['koch', kochTab], details: tabs.details }
-const tabsOf = (params) => (isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs)
+const kochTabs = { shape: ['kochTab', kochTab], details: tabs.details }
+const lsystemTabs = { shape: ['lsystem', lsystemTab], details: tabs.details }
+const tabsOf = (params) =>
+    isLSystem(params) ? lsystemTabs : isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs
 
 function methodChoice(params) {
-    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch']].map(
+    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch'], ['lsystem', 'lsystem']].map(
         ([method, key]) => `<button type="button" data-method="${method}" ${pressed(params.method === method)}>${t(key)}</button>`)
     return `<div class="choice method">${options.join('')}</div>`
 }
@@ -220,6 +259,7 @@ export function createPanel(element, state) {
         element.innerHTML = `${methodChoice(state.params)}<div class="tabs">${names.join('')}
                 <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${icon(state.collapsed ? 'chevronUp' : 'chevronDown')}</button></div>
             <div class="panel-body">${shown[state.tab][1](state)}</div>`
+        for (const field of element.querySelectorAll('[data-ls]')) field.value = state.params.lsystem[field.dataset.ls]
         const textarea = element.querySelector('[data-formula]')
         if (textarea) {
             textarea.value = edited().formula
@@ -236,6 +276,11 @@ export function createPanel(element, state) {
             const branch = state.params.branches[state.selected]
             return (branch[branchKey] = clamp(value, limits[branchKey]))
         }
+        if (lsystemKeys[key]) {
+            const [name, min, max] = lsystemKeys[key]
+            const stored = Math.min(max, Math.max(min, name === 'depth' ? Math.round(value) : value))
+            return (state.params.lsystem[name] = stored)
+        }
         let stored = Math.max(minimum[key], value)
         if (key === 'stickiness') stored = Math.min(1, stored)
         if (key === 'kochDepth') stored = Math.min(4, Math.round(stored))
@@ -249,7 +294,17 @@ export function createPanel(element, state) {
         return stored
     }
 
+    // the messages under the fields of the L-system follow what is typed
+    function updateLSystemMessages() {
+        const error = element.querySelector('[data-ls-error]')
+        if (!error) return
+        const { error: text, note } = lsystemMessages(state.params)
+        error.textContent = text
+        element.querySelector('[data-ls-note]').textContent = note
+    }
+
     function getField(key) {
+        if (lsystemKeys[key]) return state.params.lsystem[lsystemKeys[key][0]]
         if (branchKeys[key]) return state.params.branches[state.selected][branchKeys[key]]
         if (key === 'rayCount') return armCount(state.params)
         return key === 'diameter' ? state.params.length * 2 : state.params[key]
@@ -269,6 +324,7 @@ export function createPanel(element, state) {
         for (const other of input.parentElement.querySelectorAll('[data-field]'))
             other.value = stored
         updateSize()
+        updateLSystemMessages()
     })
 
     // the panel is rebuilt as a whole, so put the keyboard focus back
@@ -283,7 +339,10 @@ export function createPanel(element, state) {
     element.addEventListener('input', (e) => {
         const input = e.target
         const branch = edited()
-        if (input.matches('[data-formula]')) {
+        if (input.matches('[data-ls]')) {
+            state.params.lsystem[input.dataset.ls] = input.value
+            updateLSystemMessages()
+        } else if (input.matches('[data-formula]')) {
             setFormula(branch, input.value)
             // no re-render: the cursor stays in the text
             for (const b of element.querySelectorAll('[data-mode]'))
@@ -296,6 +355,7 @@ export function createPanel(element, state) {
             for (const other of input.parentElement.querySelectorAll('[data-field]'))
                 if (other !== input) other.value = input.value
             updateSize()
+            updateLSystemMessages()
         }
     })
 
@@ -340,6 +400,10 @@ export function createPanel(element, state) {
         else if (d.mode) setMode(edited(), d.mode, isKoch(params) ? toothDefaults : state.tab === 'details' ? stemDefaults : undefined)
         else if (d.example) setExample(edited(), d.example)
         else if ('all' in d) applyToAll(params, selected)
+        else if (d.lsystem) {
+            params.lsystem = systemOf(lsystems[d.lsystem])
+            params.thickness = lsystems[d.lsystem].thickness
+        }
         else if (d.loop) params.loopEnabled = d.loop === '1'
         else if (d.loopShape) params.loopShape = d.loopShape
         render()

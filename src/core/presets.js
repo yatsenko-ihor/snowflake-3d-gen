@@ -8,6 +8,22 @@ export const formulas = {
     leaf: ['param', 'blen*Math.sin(t*Math.PI), blen*0.25*Math.sin(2*t*Math.PI)'],
 }
 
+// Ready-made L-systems (the method 'lsystem'). Rules: one "symbol=text" per line.
+// F and G draw, + and - turn by the angle, [ and ] make a branch; see lsystem.js.
+// heading is the direction of the first line in degrees: 0 right, 90 down.
+// thickness is the line width that suits the preset: a dense curve needs thin lines.
+export const lsystems = {
+    koch: { axiom: 'F--F--F', rules: 'F=F+F--F+F', angle: 60, heading: 60, depth: 3, thickness: 2 },
+    dragon: { axiom: 'FX', rules: 'X=X+YF+\nY=-FX-Y', angle: 90, heading: 0, depth: 8, thickness: 1.4 },
+    hilbert: { axiom: 'A', rules: 'A=+BF-AFA-FB+\nB=-AF+BFB+FA-', angle: 90, heading: 0, depth: 4, thickness: 1.6 },
+    sierpinski: { axiom: 'F', rules: 'F=G-F-G\nG=F+G+F', angle: 60, heading: 0, depth: 5, thickness: 1.4 },
+    gosper: { axiom: 'F', rules: 'F=F-G--G+F++FF+G-\nG=+F-GG--G-F++F+G', angle: 60, heading: 0, depth: 3, thickness: 1.4 },
+    plant: { axiom: 'X', rules: 'X=F+[[X]-X]-F[-FX]+X\nF=FF', angle: 25, heading: -90, depth: 4, thickness: 1.6 },
+}
+
+// the L-system of a model without the line width, which is a setting of its own
+export const systemOf = ({ thickness, ...system }) => system
+
 // Teeth of the Koch method: x goes from 0 to 1 along a segment, y is the height
 // out of it as a part of the segment (blen is 1). [mode, formula]
 export const toothFormulas = {
@@ -59,11 +75,12 @@ export const presets = {
 export function makeParams(name = 'classic') {
     const preset = presets[name]
     return {
-        method: 'branches', // or 'dla': a random crystal, or 'koch': the Koch snowflake
+        method: 'branches', // or 'dla': a random crystal, 'koch': the Koch snowflake, 'lsystem'
         seed: 1, // which crystal
         stickiness: 1, // 0.05..1: the higher, the more airy the crystal
         kochDepth: 3, // 1..4: how many times the sides of the Koch snowflake grow bumps
         kochTooth: { mode: 'line', formula: '' }, // 'line': the classic bump, else a formula
+        lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth
         length: 50, // arm, mm: half of the diameter
         height: 3, // printed height, mm
         thickness: preset.thickness,
