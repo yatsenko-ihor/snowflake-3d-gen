@@ -159,14 +159,33 @@ export const reiterOf = (params) =>
 // The filled shapes of the model: polygons, each with its `.holes`
 export function snowflakeFills(params) {
     if (isReiter(params)) return reiterOf(params).outlines
-    if (kochFilled(params)) return kochFills(params)
+    if (kochFilled(params)) {
+        if (params.kochFillKind === 'solid') return [Object.assign(kochSilhouette(params), { holes: [] })]
+        const triangles = kochFills(params)
+        // the other way round: the snowflake is solid and the triangles are holes in it
+        return params.kochInvert
+            ? [Object.assign(kochSilhouette(params), { holes: triangles.map((triangle) => shrunk(triangle)) })]
+            : triangles
+    }
     return []
 }
 
 // The triangles of the Koch snowflake, each with a turned triangle inside it. A
 // triangle that is too small to print is left out. The first vertex of each lies
 // on the line, so the fills stay attached to it.
-const kochFilled = (params) => isKoch(params) && params.kochFill && !toothPoints(params.kochTooth)
+// a solid fill works with any tooth; the triangles need the classic one
+const kochFilled = (params) =>
+    isKoch(params) && params.kochFill && (params.kochFillKind === 'solid' || !toothPoints(params.kochTooth))
+
+// the whole snowflake as one polygon
+const kochSilhouette = (params) => kochOf(params).points.slice(0, -1).map(([x, y]) => [x, y])
+
+// a triangle drawn a little smaller around its centre, so that two holes never touch
+function shrunk(triangle, factor = 0.96) {
+    const cx = (triangle[0][0] + triangle[1][0] + triangle[2][0]) / 3
+    const cy = (triangle[0][1] + triangle[1][1] + triangle[2][1]) / 3
+    return triangle.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor])
+}
 
 function kochFills(params) {
     const share = Math.min(FILL_SHIFT[1], Math.max(FILL_SHIFT[0], params.kochFillShift ?? 25)) / 100

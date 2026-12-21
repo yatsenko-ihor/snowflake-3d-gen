@@ -261,3 +261,24 @@ test('the nested fill adds triangles in the corners, inside the parent', async (
     assert.ok(nested.length > plain * 5 && nested.length <= plain * 13)
     assert.ok(snowflakeFills({ ...base, kochFillDepth: 3, kochDepth: 4 }).length <= 5000)
 })
+
+test('solid fill: one polygon; inverted triangles: one polygon with holes inside it', async () => {
+    const { snowflakeFills } = await import('../src/core/geometry.js')
+    const { makeParams } = await import('../src/core/presets.js')
+    const { generatePolygons } = await import('../src/core/polygons.js')
+    const { generateSCAD } = await import('../src/core/openscad.js')
+    const base = { ...makeParams(), method: 'koch', kochDepth: 3, kochFill: true, kochOutline: false, loopEnabled: false }
+    const solid = snowflakeFills({ ...base, kochFillKind: 'solid' })
+    assert.equal(solid.length, 1)
+    assert.equal(solid[0].holes.length, 0)
+    // a custom tooth: the solid fill still works, the triangles do not
+    const own = { kochTooth: { mode: 'y=f(x)', formula: '0.2*Math.sin(x*3)' } }
+    assert.equal(snowflakeFills({ ...base, ...own, kochFillKind: 'solid' }).length, 1)
+    assert.equal(snowflakeFills({ ...base, ...own, kochFillKind: 'triangles' }).length, 0)
+    const holes = snowflakeFills({ ...base, kochFillKind: 'triangles', kochInvert: true })
+    assert.equal(holes.length, 1)
+    assert.ok(holes[0].holes.length > 4)
+    assert.equal(holes[0].holes.length, snowflakeFills({ ...base, kochFillKind: 'triangles' }).length)
+    assert.match(generateSCAD({ ...base, kochFillKind: 'triangles', kochInvert: true }), /difference\(\) \{ polygon/)
+    assert.ok(generatePolygons({ ...base, kochFillKind: 'solid' }).length === 1)
+})
