@@ -17,3 +17,9 @@ test('the strings of the dragon example are the ones the turtle really reads', (
     assert.equal(expand('FX', rules, 1).text, 'FX+YF+')
     assert.equal(expand('FX', rules, 2).text, 'FX+YF++-FX-YF+')
 })
+
+test('the ready-made crystals set a seed and a stickiness', async () => {
+    const { crystals } = await import('../src/core/presets.js')
+    assert.deepEqual(crystals.starry, { seed: 3, stickiness: 0.6 })
+    assert.deepEqual(crystals.lacy, { seed: 6, stickiness: 0.2 })
+})

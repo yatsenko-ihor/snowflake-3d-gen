@@ -27,6 +27,12 @@ export const lsystems = {
 // the L-system of a model without the line width, which is a setting of its own
 export const systemOf = ({ thickness, ...system }) => system
 
+// Ready-made crystals of the DLA method: the number that picks the crystal, and its stickiness
+export const crystals = {
+    starry: { seed: 3, stickiness: 0.6 },
+    lacy: { seed: 6, stickiness: 0.2 },
+}
+
 // Ready-made snow crystals of the Reiter method: the water the air holds (beta)
 // and how much of it freezes at once (gamma) decide how the crystal looks
 export const reiters = {
