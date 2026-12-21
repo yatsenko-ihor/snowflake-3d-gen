@@ -50,6 +50,10 @@ export const presets = {
     waves: shape(2, [[45, 0.4, 0.3], [45, 0.3, 0.6]], 'wave'),
     leaves: shape(1.4, [[50, 0.45, 0.3], [40, 0.35, 0.65]], 'leaf'),
     hooks: shape(2, [[55, 0.35, 0.3], [55, 0.3, 0.55], [45, 0.22, 0.8]], 'hook'),
+    // after the types of real snow crystals
+    dendrite: shape(1.6, [[55, 0.13, 0.22], [55, 0.19, 0.36], [55, 0.2, 0.5], [55, 0.17, 0.64], [55, 0.12, 0.78]]),
+    plate: shape(3.2, [[60, 0.3, 0.55], [60, 0.22, 0.78], [30, 0.2, 0.3]]),
+    sector: shape(2.2, [[90, 0.16, 0.38], [65, 0.3, 0.6], [35, 0.2, 0.86]]),
 }
 
 export function makeParams(name = 'classic') {
