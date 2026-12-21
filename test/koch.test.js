@@ -221,3 +221,21 @@ test('a model file keeps the rings, the scale, the twist and the spokes, and che
     const odd = parseModel(text)
     assert.deepEqual([odd.kochRings, odd.kochScale, odd.kochTwist, odd.kochSpokes], [6, 0.9, 180, false])
 })
+
+test('triangle fill: inscribed triangles, attached to the line, none for a custom tooth', async () => {
+    const { snowflakeFills } = await import('../src/core/geometry.js')
+    const { makeParams } = await import('../src/core/presets.js')
+    const { kochTriangles, inscribed } = await import('../src/core/koch.js')
+    const params = { ...makeParams(), method: 'koch', kochDepth: 3, kochFill: true }
+    const fills = snowflakeFills(params)
+    // 1 + 3 + 12 + 48 triangles, the smallest ones left out
+    assert.ok(fills.length > 4 && fills.length <= 64)
+    assert.equal(snowflakeFills({ ...params, kochFill: false }).length, 0)
+    assert.equal(snowflakeFills({ ...params, kochTooth: { mode: 'y=f(x)', formula: '0.2*Math.sin(x*3)' } }).length, 0)
+    const triangles = kochTriangles({ depth: 3, radius: 50 })
+    assert.equal(triangles.length, 64)
+    // the inscribed triangle has its vertices on the sides of the parent
+    const [a, b] = triangles[0]
+    const [p] = inscribed(triangles[0], 0.25)
+    assert.ok(Math.abs(p[0] - (a[0] + (b[0] - a[0]) * 0.25)) < 1e-9)
+})

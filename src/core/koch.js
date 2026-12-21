@@ -6,6 +6,8 @@ export const MAX_RINGS = 6
 
 const cache = new Map()
 
+export const FILL_SHIFT = [10, 33] // percent of a side
+
 export const levelsOf = (depth) => Math.min(MAX_DEPTH, Math.max(1, Math.round(depth)))
 
 // the classic Koch tooth: a segment from (0, 0) to (1, 0) with a bump on its
@@ -24,6 +26,36 @@ function refine(points, tooth) {
     }
     next.push(points[points.length - 1])
     return next
+}
+
+// The triangles of the classic snowflake: the first one, and one bump on every
+// segment at every level. Each is [a, b, c]. A point of the triangle on every
+// side, at the fraction `share` of it, gives an inscribed triangle: the smaller
+// the share, the more it is turned against its parent.
+export function kochTriangles({ depth, radius }) {
+    const corner = (degrees) => [
+        radius * Math.cos((degrees * Math.PI) / 180),
+        radius * Math.sin((degrees * Math.PI) / 180),
+    ]
+    const triangles = []
+    let line = [corner(-90), corner(30), corner(150), corner(-90)]
+    triangles.push(line.slice(0, 3))
+    for (let i = 0; i < levelsOf(depth); i++) {
+        for (let k = 0; k < line.length - 1; k++) {
+            const [ax, ay] = line[k]
+            const dx = line[k + 1][0] - ax
+            const dy = line[k + 1][1] - ay
+            const third = (u) => [ax + dx * u, ay + dy * u]
+            triangles.push([third(1 / 3), [ax + dx / 2 + (dy * Math.sqrt(3)) / 6, ay + dy / 2 - (dx * Math.sqrt(3)) / 6], third(2 / 3)])
+        }
+        line = refine(line, KOCH_TOOTH)
+    }
+    return triangles
+}
+
+export function inscribed([a, b, c], share) {
+    const along = (from, to) => [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share]
+    return [along(a, b), along(b, c), along(c, a)]
 }
 
 const lengthOf = (points) =>

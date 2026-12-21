@@ -105,6 +105,8 @@ export function makeParams(name = 'classic') {
         reiterGamma: 5, // 0..100 (in 0.0001): the water that freezes at once
         reiterRule: 'water', // 'water': the Reiter model; 'one', 'odd': the Packard rules
         reiterGrid: 36, // 12..60: cells from the centre to the edge
+        kochFill: false, // inscribed triangles in every triangle of the snowflake
+        kochFillShift: 25, // 10..33: where their vertices lie on the sides, in percent
         kochSpokes: false, // three lines through the centre that hold the rings together
         lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth
         length: 50, // arm, mm: half of the diameter
