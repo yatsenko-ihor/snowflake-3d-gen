@@ -2,7 +2,7 @@
 // All lengths are millimetres.
 import { crystal } from './dla.js'
 import { GAMMA_UNIT, reiter } from './reiter.js'
-import { FILL_SHIFT, inscribed, koch, kochTriangles, levelsOf, MAX_RINGS } from './koch.js'
+import { corners, FILL_SHIFT, inscribed, koch, kochTriangles, levelsOf, MAX_FILL_LEVELS, MAX_FILLS, MAX_RINGS } from './koch.js'
 import { lsystem } from './lsystem.js'
 import { lsystems } from './presets.js'
 import { compileExpression } from './expression.js'
@@ -159,19 +159,30 @@ export const reiterOf = (params) =>
 // The filled shapes of the model: polygons, each with its `.holes`
 export function snowflakeFills(params) {
     if (isReiter(params)) return reiterOf(params).outlines
-    if (isKoch(params) && params.kochFill && !toothPoints(params.kochTooth)) return kochFills(params)
+    if (kochFilled(params)) return kochFills(params)
     return []
 }
 
 // The triangles of the Koch snowflake, each with a turned triangle inside it. A
 // triangle that is too small to print is left out. The first vertex of each lies
 // on the line, so the fills stay attached to it.
+const kochFilled = (params) => isKoch(params) && params.kochFill && !toothPoints(params.kochTooth)
+
 function kochFills(params) {
     const share = Math.min(FILL_SHIFT[1], Math.max(FILL_SHIFT[0], params.kochFillShift ?? 25)) / 100
-    const smallest = lineWidth(params.thickness) * 1.5
-    return kochTriangles({ depth: params.kochDepth, radius: params.length })
-        .map((triangle) => inscribed(triangle, share))
-        .filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) >= smallest)
+    // without the line, only the cut sets the smallest piece
+    const smallest = params.kochOutline === false ? 0.4 : lineWidth(params.thickness) * 1.5
+    const levels = Math.min(MAX_FILL_LEVELS, Math.max(0, Math.round(params.kochFillDepth ?? 0)))
+    const fills = []
+    // a triangle, the one inscribed in it and, `more` times, the same in each corner that is left
+    const fill = (triangle, more) => {
+        const inner = inscribed(triangle, share)
+        if (fills.length >= MAX_FILLS || Math.hypot(inner[1][0] - inner[0][0], inner[1][1] - inner[0][1]) < smallest) return
+        fills.push(inner)
+        if (more) for (const corner of corners(triangle, inner)) fill(corner, more - 1)
+    }
+    for (const triangle of kochTriangles({ depth: params.kochDepth, radius: params.length })) fill(triangle, levels)
+    return fills
 }
 
 // the same area as small pieces, each with the moment it appears (for the growth)
@@ -254,6 +265,8 @@ const kochOf = (params) => kochRing(params, 0)
 
 // The rings, the spokes that hold them together and the neck to the loop
 function kochStrokes(params) {
+    // the filled triangles can stand alone, without the line around them
+    if (kochFilled(params) && params.kochOutline === false) return []
     const { points, top, corner, arrival } = kochOf(params)
     const width = lineWidth(params.thickness)
     const rings = Math.min(MAX_RINGS, Math.max(1, Math.round(params.kochRings ?? 1)))

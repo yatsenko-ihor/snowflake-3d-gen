@@ -6,7 +6,7 @@ export const MAX_RINGS = 6
 
 const cache = new Map()
 
-export const FILL_SHIFT = [10, 33] // percent of a side
+export const FILL_SHIFT = [10, 50] // percent of a side
 
 export const levelsOf = (depth) => Math.min(MAX_DEPTH, Math.max(1, Math.round(depth)))
 
@@ -52,6 +52,12 @@ export function kochTriangles({ depth, radius }) {
     }
     return triangles
 }
+
+// the three triangles that are left in the corners of a triangle after `inner` is cut out of it
+export const corners = ([a, b, c], [i1, i2, i3]) => [[a, i1, i3], [b, i2, i1], [c, i3, i2]]
+
+export const MAX_FILL_LEVELS = 3
+export const MAX_FILLS = 5000
 
 export function inscribed([a, b, c], share) {
     const along = (from, to) => [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share]

@@ -239,3 +239,25 @@ test('triangle fill: inscribed triangles, attached to the line, none for a custo
     const [p] = inscribed(triangles[0], 0.25)
     assert.ok(Math.abs(p[0] - (a[0] + (b[0] - a[0]) * 0.25)) < 1e-9)
 })
+
+test('the fill without the outline: no lines, only triangles; up to 50 percent', async () => {
+    const { snowflakeFills, snowflakeStrokes } = await import('../src/core/geometry.js')
+    const { makeParams } = await import('../src/core/presets.js')
+    const params = { ...makeParams(), method: 'koch', kochDepth: 4, kochFill: true, kochFillShift: 50, kochOutline: false, loopEnabled: false }
+    assert.equal(snowflakeStrokes(params).length, 0)
+    assert.ok(snowflakeFills(params).length > 100)
+    assert.ok(snowflakeStrokes({ ...params, kochOutline: true }).length > 0)
+    // the outline stays when there is no fill, whatever the switch says
+    assert.ok(snowflakeStrokes({ ...params, kochFill: false }).length > 0)
+})
+
+test('the nested fill adds triangles in the corners, inside the parent', async () => {
+    const { snowflakeFills } = await import('../src/core/geometry.js')
+    const { makeParams } = await import('../src/core/presets.js')
+    const base = { ...makeParams(), method: 'koch', kochDepth: 2, kochFill: true, kochFillShift: 35, kochOutline: false }
+    const plain = snowflakeFills(base).length
+    const nested = snowflakeFills({ ...base, kochFillDepth: 2 })
+    // 1 + 3 + 9 triangles for every triangle, if none is too small
+    assert.ok(nested.length > plain * 5 && nested.length <= plain * 13)
+    assert.ok(snowflakeFills({ ...base, kochFillDepth: 3, kochDepth: 4 }).length <= 5000)
+})

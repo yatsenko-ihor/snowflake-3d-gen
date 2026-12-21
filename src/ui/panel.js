@@ -37,7 +37,8 @@ const fields = {
     kochRings: [1, 6, 1],
     kochScale: [0.3, 0.9, 0.05],
     kochTwist: [-90, 90, 5],
-    kochFillShift: [10, 33, 1],
+    kochFillShift: [10, 50, 1],
+    kochFillDepth: [0, 3, 1],
     reiterAlpha: [...REITER_RANGES.reiterAlpha, 0.05],
     reiterBeta: [...REITER_RANGES.reiterBeta, 0.01],
     reiterGamma: [...REITER_RANGES.reiterGamma, 1],
@@ -49,7 +50,7 @@ const fields = {
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, kochRings: 1, kochScale: 0.3, kochTwist: -180, kochFillShift: 10, loopRadius: 1.5, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, kochRings: 1, kochScale: 0.3, kochTwist: -180, kochFillShift: 10, kochFillDepth: 0, loopRadius: 1.5, loopOffset: 0 }
 // the numbers of the L-system: [key in params.lsystem, smallest, largest]
 const lsystemKeys = { lAngle: ['angle', 1, 360], lHeading: ['heading', -360, 360], lDepth: ['depth', 1, MAX_DEPTH] }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
@@ -70,11 +71,16 @@ function row(key, value) {
 const sizeText = (params) =>
     t('size').replace('{size}', modelSize(params).map(Math.round).join(' × '))
 
-function thumbnail(strokes, box, width) {
+function thumbnail(strokes, box, width, fills = []) {
+    const area = fills
+        .flatMap((fill) => [fill, ...(fill.holes ?? [])])
+        .map((ring) => `M${ring.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`)
+        .join('')
     const lines = strokes
         .map((s) => `<polyline points="${s.points.join(' ')}" stroke-width="${width ?? s.width}"/>`)
         .join('')
-    return `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-linecap="round">${lines}</svg>`
+    const filled = area ? `<path d="${area}" fill="currentColor" fill-rule="evenodd" stroke="none"/>` : ''
+    return `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-linecap="round">${filled}${lines}</svg>`
 }
 
 function shapesTab() {
@@ -173,8 +179,8 @@ function toothEditor(params) {
 
 function kochTab({ params }) {
     const cards = Object.entries(kochExamples).map(([name, own]) => {
-        const strokes = snowflakeStrokes({ ...params, ...own, loopEnabled: false, length: 50 })
-        return `<button type="button" data-koch-example="${name}">${thumbnail(strokes, '-58 -58 116 116', 1.4)}${t(`ko_${name}`)}</button>`
+        const sample = { ...params, ...own, loopEnabled: false, length: 50 }
+        return `<button type="button" data-koch-example="${name}">${thumbnail(snowflakeStrokes(sample), '-58 -58 116 116', 1.4, snowflakeFills(sample))}${t(`ko_${name}`)}</button>`
     })
     return `<p class="hint">${t('kochHint')}</p>
         <div class="cards">${cards.join('')}</div>
@@ -188,7 +194,11 @@ function kochTab({ params }) {
         <div class="field"><span>${t('kochFill')}</span><div class="choice">
             <button type="button" data-fill="1" ${pressed(params.kochFill)}>${t('loopOn')}</button>
             <button type="button" data-fill="0" ${pressed(!params.kochFill)}>${t('loopOff')}</button></div></div>
-        ${params.kochFill ? `${row('kochFillShift', params.kochFillShift)}<p class="hint">${t('kochFillHint')}</p>` : ''}
+        ${params.kochFill ? `${row('kochFillShift', params.kochFillShift)}${row('kochFillDepth', params.kochFillDepth ?? 0)}
+        <div class="field"><span>${t('kochOutline')}</span><div class="choice">
+            <button type="button" data-outline="1" ${pressed(params.kochOutline !== false)}>${t('loopOn')}</button>
+            <button type="button" data-outline="0" ${pressed(params.kochOutline === false)}>${t('loopOff')}</button></div></div>
+        <p class="hint">${t('kochFillHint')}</p>` : ''}
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
         ${toothEditor(params)}`
 }
@@ -347,7 +357,8 @@ export function createPanel(element, state) {
         if (key === 'kochRings') stored = Math.min(6, Math.round(stored))
         if (key === 'kochScale') stored = Math.min(0.9, stored)
         if (key === 'kochTwist') stored = Math.min(180, stored)
-        if (key === 'kochFillShift') stored = Math.min(33, Math.round(stored))
+        if (key === 'kochFillDepth') stored = Math.min(3, Math.round(stored))
+        if (key === 'kochFillShift') stored = Math.min(50, Math.round(stored))
         if (key === 'rayCount') {
             stored = Math.min(MAX_RAYS, Math.round(stored))
             state.params.rotationStep = rotationStepFor(stored)
@@ -492,6 +503,7 @@ export function createPanel(element, state) {
             Object.assign(params, { reiterRule: 'water', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
         }
         else if (d.fill) params.kochFill = d.fill === '1'
+        else if (d.outline) params.kochOutline = d.outline === '1'
         else if (d.spokes) params.kochSpokes = d.spokes === '1'
         else if (d.loop) params.loopEnabled = d.loop === '1'
         else if (d.loopShape) params.loopShape = d.loopShape

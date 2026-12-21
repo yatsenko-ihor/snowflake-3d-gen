@@ -20,7 +20,8 @@ const ranges = {
     kochRings: [1, 6],
     kochScale: [0.3, 0.9],
     kochTwist: [-180, 180],
-    kochFillShift: [10, 33],
+    kochFillShift: [10, 50],
+    kochFillDepth: [0, 3],
     reiterAlpha: [0.5, 2.5],
     reiterBeta: [0.2, 0.95],
     reiterGamma: [0, 100],
@@ -84,9 +85,11 @@ export function parseModel(text) {
     params.seed = Math.round(params.seed)
     params.kochDepth = Math.round(params.kochDepth)
     params.kochRings = Math.round(params.kochRings)
+    params.kochFillDepth = Math.round(params.kochFillDepth)
     params.reiterGrid = Math.round(params.reiterGrid)
     params.kochSpokes = source.kochSpokes === true
     params.kochFill = source.kochFill === true
+    params.kochOutline = source.kochOutline !== false
     params.reiterRule = oneOf(source.reiterRule, REITER_RULES, 'water')
     params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem', 'reiter'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
