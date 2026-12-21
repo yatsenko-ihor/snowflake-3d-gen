@@ -247,6 +247,15 @@ h1 .icon {
     margin: 12px 12px 0;
 }
 
+.panel .method.choice {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.panel .wide-input {
+    width: 100%;
+}
+
 .panel:not(.collapsed) .method + .tabs {
     padding-top: 8px;
 }
@@ -609,6 +618,7 @@ body:not([data-screen='edit']) .panel {
 }
 
 .panel input[type='number'],
+.panel input[type='text'],
 .panel textarea {
     color: var(--text);
     background: rgba(0, 0, 0, 0.3);
@@ -629,6 +639,11 @@ body:not([data-screen='edit']) .panel {
     height: 32px;
     background: none;
     border: 0;
+}
+
+.panel input[type='text'] {
+    padding: 6px;
+    font: 12px ui-monospace, Menlo, monospace;
 }
 
 .panel textarea {

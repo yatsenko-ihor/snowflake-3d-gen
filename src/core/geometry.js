@@ -2,6 +2,8 @@
 // All lengths are millimetres.
 import { crystal } from './dla.js'
 import { koch, levelsOf } from './koch.js'
+import { lsystem } from './lsystem.js'
+import { lsystems } from './presets.js'
 import { compileExpression } from './expression.js'
 import { loopGeometry, loopOutline } from './loop.js'
 
@@ -142,7 +144,30 @@ export const toArm = (angle, x, y) => [
 export const isCrystal = (params) => params.method === 'dla'
 export const isKoch = (params) => params.method === 'koch'
 // the methods that draw the whole shape themselves: no stem, no branches to edit
-export const isGenerated = (params) => isCrystal(params) || isKoch(params)
+export const isLSystem = (params) => params.method === 'lsystem'
+export const isGenerated = (params) => isCrystal(params) || isKoch(params) || isLSystem(params)
+
+// The L-system of the model as written, for the messages of the editor
+export const lsystemInfo = (params) => lsystem({ ...params.lsystem, radius: params.length })
+
+// what is drawn: a system that draws nothing is replaced by the first ready-made one
+function lsystemOf(params) {
+    const own = lsystemInfo(params)
+    return own.segments ? own : lsystem({ ...lsystems.koch, radius: params.length })
+}
+
+function lsystemStrokes(params) {
+    const { strokes, top, topX, length } = lsystemOf(params)
+    const width = lineWidth(params.thickness)
+    const result = strokes.map(({ points, start }) => ({ points, start, width }))
+    if (params.loopEnabled) {
+        const { offset, drop } = loopGeometry(params)
+        const end = top + offset - drop
+        // the neck goes up from the highest point of the drawing
+        if (end > top) result.push({ start: length, points: [[topX, -top], [topX, -end]], width })
+    }
+    return result
+}
 
 // A custom tooth is a branch of length 1: x goes along the segment, y out of it.
 // Every level multiplies the segments, so a deep line gets a coarser tooth.
@@ -250,6 +275,7 @@ function crystalStrokes(params) {
 // how high the crystal or the Koch snowflake reaches above its centre
 function generatedTop(params) {
     if (isKoch(params)) return kochOf(params).top
+    if (isLSystem(params)) return lsystemOf(params).top
     const { lines } = crystalOf(params)
     let top = 0
     for (let arm = 0; arm < armCount(params); arm++) {
@@ -263,6 +289,7 @@ function generatedTop(params) {
 // how far the arm with the loop reaches from the centre
 export function armReach(params) {
     if (isKoch(params)) return Math.max(params.length, kochOf(params).reach)
+    if (isLSystem(params)) return Math.max(params.length, lsystemOf(params).reach)
     if (isCrystal(params)) return Math.max(params.length, crystalOf(params).reach)
     return Math.max(params.length, ...stemPoints(params).map(([x, y]) => Math.hypot(x, y)))
 }
@@ -276,6 +303,7 @@ export function armCount(params) {
 // and carries the loop; y grows downwards, as on the screen.
 export function snowflakeStrokes(params) {
     if (isKoch(params)) return kochStrokes(params)
+    if (isLSystem(params)) return lsystemStrokes(params)
     if (isCrystal(params)) return crystalStrokes(params)
     const step = (params.rotationStep * Math.PI) / 180
     const strokes = []
@@ -323,7 +351,10 @@ export function loopRing(params) {
     const { offset, outerR, innerR } = loopGeometry(params)
     let x = 0
     let y
-    if (isGenerated(params)) y = -(generatedTop(params) + offset)
+    if (isGenerated(params)) {
+        x = isLSystem(params) ? lsystemOf(params).topX : 0
+        y = -(generatedTop(params) + offset)
+    }
     else {
         const end = stemAt(stemPoints(params), 1)
         ;[x, y] = toArm(
