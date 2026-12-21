@@ -11,6 +11,7 @@ test('every tab of the Reiter popup has pictures and no missing texts', () => {
     }
 })
 
-test('there are six ready-made ice crystals', () => {
-    assert.equal(Object.keys(reiters).length, 6)
+test('there are five ready-made ice crystals, and the plate is one of them', () => {
+    assert.equal(Object.keys(reiters).length, 5)
+    assert.deepEqual(reiters.plate, { alpha: 1, beta: 0.8, gamma: 0.0001 })
 })

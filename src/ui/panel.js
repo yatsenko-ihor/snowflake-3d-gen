@@ -14,7 +14,7 @@ import { icon } from '../core/icons.js'
 import { loopOutline, loopShapes } from '../core/loop.js'
 import { modelSize } from '../core/polygons.js'
 import {
-    crystals, formulas, lsystems, makeParams, presets, reiters, systemOf, toothDefaults, toothFormulas,
+    crystals, formulas, kochExamples, lsystems, makeParams, presets, reiters, systemOf, toothDefaults, toothFormulas,
 } from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
 import { openInfo } from './info.js'
@@ -172,7 +172,12 @@ function toothEditor(params) {
 }
 
 function kochTab({ params }) {
+    const cards = Object.entries(kochExamples).map(([name, own]) => {
+        const strokes = snowflakeStrokes({ ...params, ...own, loopEnabled: false, length: 50 })
+        return `<button type="button" data-koch-example="${name}">${thumbnail(strokes, '-58 -58 116 116', 1.4)}${t(`ko_${name}`)}</button>`
+    })
     return `<p class="hint">${t('kochHint')}</p>
+        <div class="cards">${cards.join('')}</div>
         <div class="pair">
             <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>
         ${row('kochDepth', params.kochDepth)}
@@ -467,6 +472,7 @@ export function createPanel(element, state) {
         else if ('random' in d) state.replace(withShape(params, randomParams()))
         else if ('reset' in d) state.replace({ ...makeParams(), method: params.method })
         else if (d.method) params.method = d.method
+        else if (d.kochExample) Object.assign(params, kochExamples[d.kochExample])
         else if (d.crystalExample) Object.assign(params, crystals[d.crystalExample])
         else if ('crystal' in d) params.seed = 1 + Math.floor(Math.random() * 1e9)
         else if (d.branch) state.selected = Number(d.branch)
