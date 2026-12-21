@@ -17,6 +17,7 @@ import {
 } from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
 import { openInfo } from './info.js'
+import { openLSystemInfo } from './lsystem-info.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
 const fields = {
@@ -378,6 +379,14 @@ export function createPanel(element, state) {
         if (!target) return
         const d = target.dataset
         const { params, selected } = state
+        if (d.info === 'lsystem') {
+            openLSystemInfo((name) => {
+                params.lsystem = systemOf(lsystems[name])
+                params.thickness = lsystems[name].thickness
+                render()
+            })
+            return
+        }
         if (d.info) {
             openInfo(d.info)
             return

@@ -424,6 +424,67 @@ h1 .icon {
     text-underline-offset: 3px;
 }
 
+/* the L-system popup: tabs, a table of commands and rows of pictures */
+.info-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.info-tabs button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
+.formula-help [hidden] {
+    display: none;
+}
+
+.lsi-table {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 6px 14px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.lsi-table svg {
+    width: 84px;
+    height: 56px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+}
+
+.lsi-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.lsi-steps figure {
+    width: 100px;
+    margin: 0;
+    text-align: center;
+}
+
+.lsi-steps svg {
+    width: 100px;
+    height: 100px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+}
+
+.lsi-steps figcaption {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
 /* the accent of the christmas theme is too dark for text */
 body[data-theme='christmas'] .formula-help code,
 body[data-theme='christmas'] .formula-help a {
