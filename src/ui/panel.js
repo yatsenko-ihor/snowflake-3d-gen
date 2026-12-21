@@ -192,13 +192,18 @@ function kochTab({ params }) {
             <button type="button" data-spokes="1" ${pressed(params.kochSpokes)}>${t('loopOn')}</button>
             <button type="button" data-spokes="0" ${pressed(!params.kochSpokes)}>${t('loopOff')}</button></div></div>
         <div class="field"><span>${t('kochFill')}</span><div class="choice">
-            <button type="button" data-fill="1" ${pressed(params.kochFill)}>${t('loopOn')}</button>
-            <button type="button" data-fill="0" ${pressed(!params.kochFill)}>${t('loopOff')}</button></div></div>
-        ${params.kochFill ? `${row('kochFillShift', params.kochFillShift)}${row('kochFillDepth', params.kochFillDepth ?? 0)}
+            ${[['off', !params.kochFill], ['solid', params.kochFill && params.kochFillKind === 'solid'], ['triangles', params.kochFill && params.kochFillKind !== 'solid']]
+                .map(([kind, on]) => `<button type="button" data-fill="${kind}" ${pressed(on)}>${t(`fill_${kind}`)}</button>`).join('')}</div></div>
+        ${params.kochFill && params.kochFillKind !== 'solid' ? `${row('kochFillShift', params.kochFillShift)}${row('kochFillDepth', params.kochFillDepth ?? 0)}
+        <div class="field"><span>${t('kochInvert')}</span><div class="choice">
+            <button type="button" data-invert="1" ${pressed(params.kochInvert)}>${t('loopOn')}</button>
+            <button type="button" data-invert="0" ${pressed(!params.kochInvert)}>${t('loopOff')}</button></div></div>
         <div class="field"><span>${t('kochOutline')}</span><div class="choice">
             <button type="button" data-outline="1" ${pressed(params.kochOutline !== false)}>${t('loopOn')}</button>
             <button type="button" data-outline="0" ${pressed(params.kochOutline === false)}>${t('loopOff')}</button></div></div>
-        <p class="hint">${t('kochFillHint')}</p>` : ''}
+        <p class="hint">${t('kochFillHint')}</p>` : params.kochFill ? `<div class="field"><span>${t('kochOutline')}</span><div class="choice">
+            <button type="button" data-outline="1" ${pressed(params.kochOutline !== false)}>${t('loopOn')}</button>
+            <button type="button" data-outline="0" ${pressed(params.kochOutline === false)}>${t('loopOff')}</button></div></div>` : ''}
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
         ${toothEditor(params)}`
 }
@@ -502,7 +507,11 @@ export function createPanel(element, state) {
             const own = reiters[d.reiter]
             Object.assign(params, { reiterRule: 'water', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
         }
-        else if (d.fill) params.kochFill = d.fill === '1'
+        else if (d.fill) {
+            params.kochFill = d.fill !== 'off'
+            if (params.kochFill) params.kochFillKind = d.fill
+        }
+        else if (d.invert) params.kochInvert = d.invert === '1'
         else if (d.outline) params.kochOutline = d.outline === '1'
         else if (d.spokes) params.kochSpokes = d.spokes === '1'
         else if (d.loop) params.loopEnabled = d.loop === '1'

@@ -30,12 +30,14 @@ export const systemOf = ({ thickness, ...system }) => system
 // Ready-made Koch snowflakes with copies inside, held together by spokes
 // Every example sets all the numbers, so that it does not depend on the last one.
 const kochExample = (own) => ({
-    kochDepth: 3, kochRings: 1, kochScale: 0.6, kochTwist: 0, kochSpokes: false, kochFill: false, kochFillShift: 25, kochOutline: true, kochFillDepth: 0, ...own,
+    kochDepth: 3, kochRings: 1, kochScale: 0.6, kochTwist: 0, kochSpokes: false, kochFill: false, kochFillShift: 25, kochOutline: true, kochFillDepth: 0, kochFillKind: 'triangles', kochInvert: false, ...own,
 })
 export const kochExamples = {
     threeRings: kochExample({ kochRings: 3, kochTwist: 20, kochSpokes: true }),
     twoRings: kochExample({ kochRings: 2, kochScale: 0.55, kochSpokes: true }),
     triangles: kochExample({ kochFill: true, kochFillShift: 25 }),
+    solid: kochExample({ kochFill: true, kochFillKind: 'solid', kochOutline: false }),
+    holes: kochExample({ kochDepth: 4, kochFill: true, kochFillShift: 40, kochFillDepth: 1, kochInvert: true, kochOutline: false }),
     frill: kochExample({ kochDepth: 4, kochFill: true, kochFillShift: 50, kochFillDepth: 2, kochOutline: false }),
 }
 
@@ -128,6 +130,8 @@ export function makeParams(name = 'classic') {
         kochFill: false, // inscribed triangles in every triangle of the snowflake
         kochFillShift: 25, // 10..50: where their vertices lie on the sides, in percent
         kochFillDepth: 0, // 0..3: how many times a triangle is inscribed again in the corners that are left
+        kochFillKind: 'triangles', // or 'solid': the whole snowflake, filled
+        kochInvert: false, // triangles as holes in the solid snowflake
         kochOutline: true, // the line of the snowflake; with a fill it can be left out
         kochSpokes: false, // three lines through the centre that hold the rings together
         lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth

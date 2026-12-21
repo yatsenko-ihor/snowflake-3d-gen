@@ -90,6 +90,8 @@ export function parseModel(text) {
     params.kochSpokes = source.kochSpokes === true
     params.kochFill = source.kochFill === true
     params.kochOutline = source.kochOutline !== false
+    params.kochFillKind = oneOf(source.kochFillKind, ['triangles', 'solid'], 'triangles')
+    params.kochInvert = source.kochInvert === true
     params.reiterRule = oneOf(source.reiterRule, REITER_RULES, 'water')
     params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem', 'reiter'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
