@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { dictionaries } from '../src/core/i18n.js'
 import {
-    MAX_BRANCHES, addBranch, dragBranch, moveBranch, randomParams,
-    removeBranch, setFormula, setMode, withShape,
+    MAX_BRANCHES, MAX_RAYS, addBranch, dragBranch, moveBranch, randomParams,
+    removeBranch, rotationStepFor, setFormula, setMode, withShape,
 } from '../src/core/editor.js'
 import { armCount, formulaError, snowflakeStrokes, unknownName } from '../src/core/geometry.js'
 import { formulas, helpExamples, makeParams, presets } from '../src/core/presets.js'
@@ -96,6 +96,15 @@ test('moving a branch swaps the positions only', () => {
     assert.deepEqual(p.branches.map((b) => [b.angle, b.dist]).slice(0, 2), [[10, 0.5], [35, 0.25]])
     moveBranch(p, 0, -1)
     assert.equal(p.branches[0].dist, 0.5)
+})
+
+test('the number of rays sets the angle between them', () => {
+    for (const count of [1, 2, 3, 5, 6, 7, 12, 24, MAX_RAYS])
+        assert.equal(armCount({ rotationStep: rotationStepFor(count) }), count)
+    assert.equal(rotationStepFor(6), 60)
+    assert.equal(armCount({ rotationStep: rotationStepFor(0) }), 1)
+    assert.equal(armCount({ rotationStep: rotationStepFor(1000) }), MAX_RAYS)
+    assert.equal(armCount({ rotationStep: rotationStepFor(5.4) }), 5)
 })
 
 test('extreme values do not break the geometry', () => {
