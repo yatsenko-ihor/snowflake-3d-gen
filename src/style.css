@@ -242,9 +242,13 @@ h1 .icon {
     color: var(--accent);
 }
 
-/* the choice of the method, above the tabs */
+/* the choice of the method, above the tabs: the same side margin as the tabs */
 .panel .method {
-    margin-bottom: 8px;
+    margin: 12px 12px 0;
+}
+
+.panel:not(.collapsed) .method + .tabs {
+    padding-top: 8px;
 }
 
 .panel.collapsed .method {
