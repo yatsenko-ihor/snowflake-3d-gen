@@ -248,6 +248,7 @@ h1 .icon {
 }
 
 .panel .method.choice {
+    display: grid;
     grid-auto-flow: row;
     grid-template-columns: repeat(2, 1fr);
 }
@@ -642,11 +643,17 @@ body:not([data-screen='edit']) .panel {
 
 .pair,
 .choice {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    display: flex;
     gap: 6px;
     margin-top: 8px;
+}
+
+/* the width follows the label, so that three buttons such as "None / Solid /
+   Triangles" fit a narrow panel without breaking a word */
+.choice button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 6px;
 }
 
 .chips {
