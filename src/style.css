@@ -264,6 +264,11 @@ h1 .icon {
     display: none;
 }
 
+/* the last button of an odd number of methods takes the whole row */
+.panel .method.choice button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
 /* the result of opening a file */
 
 #notice {

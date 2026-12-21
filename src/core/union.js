@@ -5,7 +5,9 @@
 const EPS = 1e-6
 const NUDGE = 1e-7
 
-const rings = (polygon) => (polygon.hole ? [polygon, polygon.hole] : [polygon])
+import { holesOf } from './holes.js'
+
+const rings = (polygon) => [polygon, ...holesOf(polygon)]
 
 function inRing([x, y], ring) {
     let inside = false
@@ -80,7 +82,7 @@ export function unionOutline(polygons) {
                 point[0] >= box[0] && point[0] <= box[2] &&
                 point[1] >= box[1] && point[1] <= box[3] &&
                 inRing(point, polygon) &&
-                !(polygon.hole && inRing(point, polygon.hole))
+                !holesOf(polygon).some((hole) => inRing(point, hole))
         )
 
     const snap = pointRegistry()

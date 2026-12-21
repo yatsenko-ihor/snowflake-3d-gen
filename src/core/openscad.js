@@ -1,4 +1,5 @@
-import { loopRing, snowflakeStrokes } from './geometry.js'
+import { loopRing, snowflakeFills, snowflakeStrokes } from './geometry.js'
+import { holesOf } from './holes.js'
 import { joinPolygons } from './polygons.js'
 
 function square([x1, y1], [x2, y2], width) {
@@ -20,6 +21,10 @@ export function generateSCAD(params) {
         ...points.slice(1).map((point, i) => square(points[i], point, width)),
         ...joinPolygons(points, width).map(polygon),
     ])
+    for (const fill of snowflakeFills(params)) {
+        const holes = holesOf(fill)
+        parts.push(holes.length ? `difference() { ${[fill, ...holes].map(polygon).join(' ')} }` : polygon(fill))
+    }
     const ring = loopRing(params)
     if (ring)
         parts.push(
