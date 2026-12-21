@@ -153,7 +153,7 @@ export const isGenerated = (params) => isCrystal(params) || isKoch(params) || is
 export const reiterOf = (params) =>
     reiter({
         alpha: params.reiterAlpha, beta: params.reiterBeta, gamma: params.reiterGamma / GAMMA_UNIT,
-        grid: params.reiterGrid, radius: params.length,
+        grid: params.reiterGrid, radius: params.length, rule: params.reiterRule, rays: armCount(params),
     })
 
 // The filled shapes of the model: polygons, each with its `.holes`

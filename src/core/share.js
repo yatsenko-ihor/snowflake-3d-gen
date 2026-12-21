@@ -4,6 +4,7 @@ import { limits, MAX_BRANCHES } from './editor.js'
 import { loopShapes } from './loop.js'
 import { MAX_DEPTH, MAX_RULES, MAX_TEXT } from './lsystem.js'
 import { makeBranch, makeParams } from './presets.js'
+import { REITER_RULES } from './reiter.js'
 
 const FORMAT = 'snowflake-lab'
 const MAX_FORMULA = 500
@@ -84,6 +85,7 @@ export function parseModel(text) {
     params.kochRings = Math.round(params.kochRings)
     params.reiterGrid = Math.round(params.reiterGrid)
     params.kochSpokes = source.kochSpokes === true
+    params.reiterRule = oneOf(source.reiterRule, REITER_RULES, 'water')
     params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem', 'reiter'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
