@@ -396,8 +396,14 @@ h1 .icon {
     overflow-wrap: anywhere;
 }
 
+.formula-help a {
+    color: var(--accent);
+    text-underline-offset: 3px;
+}
+
 /* the accent of the christmas theme is too dark for text */
-body[data-theme='christmas'] .formula-help code {
+body[data-theme='christmas'] .formula-help code,
+body[data-theme='christmas'] .formula-help a {
     color: #ffd479;
 }
 
