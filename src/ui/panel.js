@@ -36,6 +36,7 @@ const fields = {
     kochRings: [1, 6, 1],
     kochScale: [0.3, 0.9, 0.05],
     kochTwist: [-90, 90, 5],
+    kochFillShift: [10, 33, 1],
     reiterAlpha: [...REITER_RANGES.reiterAlpha, 0.05],
     reiterBeta: [...REITER_RANGES.reiterBeta, 0.01],
     reiterGamma: [...REITER_RANGES.reiterGamma, 1],
@@ -47,7 +48,7 @@ const fields = {
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, kochRings: 1, kochScale: 0.3, kochTwist: -180, loopRadius: 1.5, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, kochRings: 1, kochScale: 0.3, kochTwist: -180, kochFillShift: 10, loopRadius: 1.5, loopOffset: 0 }
 // the numbers of the L-system: [key in params.lsystem, smallest, largest]
 const lsystemKeys = { lAngle: ['angle', 1, 360], lHeading: ['heading', -360, 360], lDepth: ['depth', 1, MAX_DEPTH] }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
@@ -173,6 +174,10 @@ function kochTab({ params }) {
         <div class="field"><span>${t('kochSpokes')}</span><div class="choice">
             <button type="button" data-spokes="1" ${pressed(params.kochSpokes)}>${t('loopOn')}</button>
             <button type="button" data-spokes="0" ${pressed(!params.kochSpokes)}>${t('loopOff')}</button></div></div>
+        <div class="field"><span>${t('kochFill')}</span><div class="choice">
+            <button type="button" data-fill="1" ${pressed(params.kochFill)}>${t('loopOn')}</button>
+            <button type="button" data-fill="0" ${pressed(!params.kochFill)}>${t('loopOff')}</button></div></div>
+        ${params.kochFill ? `${row('kochFillShift', params.kochFillShift)}<p class="hint">${t('kochFillHint')}</p>` : ''}
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
         ${toothEditor(params)}`
 }
@@ -331,6 +336,7 @@ export function createPanel(element, state) {
         if (key === 'kochRings') stored = Math.min(6, Math.round(stored))
         if (key === 'kochScale') stored = Math.min(0.9, stored)
         if (key === 'kochTwist') stored = Math.min(180, stored)
+        if (key === 'kochFillShift') stored = Math.min(33, Math.round(stored))
         if (key === 'rayCount') {
             stored = Math.min(MAX_RAYS, Math.round(stored))
             state.params.rotationStep = rotationStepFor(stored)
@@ -464,6 +470,7 @@ export function createPanel(element, state) {
             const own = reiters[d.reiter]
             Object.assign(params, { reiterRule: 'water', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
         }
+        else if (d.fill) params.kochFill = d.fill === '1'
         else if (d.spokes) params.kochSpokes = d.spokes === '1'
         else if (d.loop) params.loopEnabled = d.loop === '1'
         else if (d.loopShape) params.loopShape = d.loopShape

@@ -2,7 +2,7 @@
 // All lengths are millimetres.
 import { crystal } from './dla.js'
 import { GAMMA_UNIT, reiter } from './reiter.js'
-import { koch, levelsOf, MAX_RINGS } from './koch.js'
+import { FILL_SHIFT, inscribed, koch, kochTriangles, levelsOf, MAX_RINGS } from './koch.js'
 import { lsystem } from './lsystem.js'
 import { lsystems } from './presets.js'
 import { compileExpression } from './expression.js'
@@ -157,7 +157,22 @@ export const reiterOf = (params) =>
     })
 
 // The filled shapes of the model: polygons, each with its `.holes`
-export const snowflakeFills = (params) => (isReiter(params) ? reiterOf(params).outlines : [])
+export function snowflakeFills(params) {
+    if (isReiter(params)) return reiterOf(params).outlines
+    if (isKoch(params) && params.kochFill && !toothPoints(params.kochTooth)) return kochFills(params)
+    return []
+}
+
+// The triangles of the Koch snowflake, each with a turned triangle inside it. A
+// triangle that is too small to print is left out. The first vertex of each lies
+// on the line, so the fills stay attached to it.
+function kochFills(params) {
+    const share = Math.min(FILL_SHIFT[1], Math.max(FILL_SHIFT[0], params.kochFillShift ?? 25)) / 100
+    const smallest = lineWidth(params.thickness) * 1.5
+    return kochTriangles({ depth: params.kochDepth, radius: params.length })
+        .map((triangle) => inscribed(triangle, share))
+        .filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) >= smallest)
+}
 
 // the same area as small pieces, each with the moment it appears (for the growth)
 export const snowflakeCells = (params) => (isReiter(params) ? reiterOf(params).cells : [])
