@@ -1,6 +1,6 @@
 // Editing operations on the parameters. No DOM here.
 import { stemAt, stemPoints, toArm } from './geometry.js'
-import { formulas, makeBranch, makeParams } from './presets.js'
+import { formulas, makeBranch, makeParams, toothFormulas } from './presets.js'
 
 export const MAX_BRANCHES = 12
 
@@ -71,7 +71,7 @@ export function setFormula(branch, text) {
 }
 
 export function setExample(branch, name) {
-    const [mode, formula] = formulas[name]
+    const [mode, formula] = formulas[name] ?? toothFormulas[name]
     Object.assign(branch, { mode, formula, auto: false })
 }
 

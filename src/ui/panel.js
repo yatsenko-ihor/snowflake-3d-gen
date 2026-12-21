@@ -3,12 +3,14 @@ import {
     addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
     removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
-import { branchPoints, formulaError, isCrystal, isKoch, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
+import {
+    branchPoints, formulaError, isCrystal, isKoch, MIN_WIDTH, snowflakeStrokes, toothError, toothPoints,
+} from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { loopOutline, loopShapes } from '../core/loop.js'
 import { modelSize } from '../core/polygons.js'
-import { formulas, makeParams, presets } from '../core/presets.js'
+import { formulas, makeParams, presets, toothDefaults, toothFormulas } from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
@@ -66,7 +68,7 @@ function shapesTab() {
 }
 
 function errorText(params, branch) {
-    const error = formulaError(params, branch)
+    const error = isKoch(params) ? toothError(branch) : formulaError(params, branch)
     if (!error) return ''
     const variables = branch.mode === 'param' ? 't, L, blen, Math.*' : 'x, t, L, blen, Math.*'
     return t(error.key).replace('{detail}', error.detail).replace('{variables}', variables)
@@ -94,8 +96,8 @@ function formulaEditor(params, branch, names) {
         <div class="cards small">${examples.join('')}</div>`
 }
 
-function modeChoice(target) {
-    const modes = [['line', t('line')], ['param', 'param'], ['y=f(x)', 'y=f(x)']].map(
+function modeChoice(target, lineKey = 'line') {
+    const modes = [['line', t(lineKey)], ['param', 'param'], ['y=f(x)', 'y=f(x)']].map(
         ([mode, name]) => `<button type="button" data-mode="${mode}" ${pressed(target.mode === mode)}>${name}</button>`)
     return `<div class="field"><span>${t('mode')}</span><div class="choice">${modes.join('')}</div></div>`
 }
@@ -125,12 +127,28 @@ function crystalTab({ params }) {
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
 }
 
+// a tooth is drawn along a segment of length 1, the outside is up
+function toothEditor(params) {
+    const examples = Object.entries(toothFormulas).map(([name, [mode, formula]]) => {
+        const points = toothPoints({ mode, formula }, 24).map(([x, y]) => [x, -y])
+        return `<button type="button" data-example="${name}">${thumbnail([{ points }], '-0.1 -0.6 1.2 1', 0.05)}${t(name)}</button>`
+    })
+    return `<h3>${t('tooth')}</h3>
+        ${modeChoice(params.kochTooth, 'toothClassic')}
+        <p class="hint">${t('toothHint')}</p>
+        <textarea data-formula spellcheck="false" autocapitalize="off" aria-label="${t('tooth')}"></textarea>
+        <p class="error" role="status"></p>
+        <p class="hint">${t('examples')}</p>
+        <div class="cards small">${examples.join('')}</div>`
+}
+
 function kochTab({ params }) {
     return `<p class="hint">${t('kochHint')}</p>
         <div class="pair">
             <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>
         ${row('kochDepth', params.kochDepth)}
-        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
+        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
+        ${toothEditor(params)}`
 }
 
 function loopShapeChoice(params) {
@@ -181,8 +199,10 @@ export function createPanel(element, state) {
     let scroll = 0
 
     // whose formula the open tab edits
-    const edited = () =>
-        state.tab === 'details' ? state.params.stem : state.params.branches[state.selected]
+    function edited() {
+        if (isKoch(state.params)) return state.params.kochTooth
+        return state.tab === 'details' ? state.params.stem : state.params.branches[state.selected]
+    }
 
     function render() {
         const focus = focusSelector()
@@ -303,7 +323,7 @@ export function createPanel(element, state) {
         else if ('add' in d) state.selected = addBranch(params)
         else if ('remove' in d) state.selected = removeBranch(params, selected)
         else if (d.move) moveBranch(params, selected, Number(d.move))
-        else if (d.mode) setMode(edited(), d.mode, state.tab === 'details' ? stemDefaults : undefined)
+        else if (d.mode) setMode(edited(), d.mode, isKoch(params) ? toothDefaults : state.tab === 'details' ? stemDefaults : undefined)
         else if (d.example) setExample(edited(), d.example)
         else if ('all' in d) applyToAll(params, selected)
         else if (d.loop) params.loopEnabled = d.loop === '1'

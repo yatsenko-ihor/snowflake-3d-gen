@@ -5,49 +5,61 @@ export const MAX_DEPTH = 4
 
 const cache = new Map()
 
-// Cuts every segment in three and raises an equilateral bump on the middle
-// third. The line goes clockwise on the screen, so the bump points to the right
-// of the direction (y grows downwards).
-function refine(points) {
+export const levelsOf = (depth) => Math.min(MAX_DEPTH, Math.max(1, Math.round(depth)))
+
+// the classic Koch tooth: a segment from (0, 0) to (1, 0) with a bump on its
+// middle third; y is the height of the bump, positive to the outside
+export const KOCH_TOOTH = [[0, 0], [1 / 3, 0], [1 / 2, Math.sqrt(3) / 6], [2 / 3, 0], [1, 0]]
+
+// Replaces every segment of the line by the tooth. The line goes clockwise on
+// the screen, so "outside" is the right of the direction (y grows downwards).
+function refine(points, tooth) {
     const next = []
     for (let i = 0; i < points.length - 1; i++) {
         const [ax, ay] = points[i]
-        const [bx, by] = points[i + 1]
-        const dx = bx - ax
-        const dy = by - ay
-        const height = Math.sqrt(3) / 6
-        next.push(
-            [ax, ay],
-            [ax + dx / 3, ay + dy / 3],
-            [ax + dx / 2 + dy * height, ay + dy / 2 - dx * height],
-            [ax + (dx * 2) / 3, ay + (dy * 2) / 3]
-        )
+        const dx = points[i + 1][0] - ax
+        const dy = points[i + 1][1] - ay
+        for (const [u, v] of tooth.slice(0, -1)) next.push([ax + dx * u + dy * v, ay + dy * u - dx * v])
     }
     next.push(points[points.length - 1])
     return next
 }
 
-// { points, top, reach }: one closed line around the centre, with a corner of
-// the triangle at the top. It starts and ends at the tip of the bottom side.
-// `top` is how high the line reaches above the centre, `reach` how far from it.
-export function koch({ depth, radius }) {
-    const levels = Math.min(MAX_DEPTH, Math.max(1, Math.round(depth)))
-    const key = `${levels} ${radius}`
+const lengthOf = (points) =>
+    points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - points[i][0], y - points[i][1]), 0)
+
+// { points, top, reach, corner, arrival }: one closed line around the centre,
+// with a corner of the triangle at the top. It starts and ends at the tip of
+// the bottom side. `tooth` is a line from (0, 0) to (1, 0), or null for the
+// classic one. `top` is how high the line reaches above the centre, `reach` how
+// far from it, `corner` the distance of the top corner, `arrival` how far along
+// the line that corner lies.
+export function koch({ depth, radius, tooth = null }) {
+    const levels = levelsOf(depth)
+    const key = JSON.stringify([levels, radius, tooth])
     if (!cache.has(key)) {
         const corner = (degrees) => [
             radius * Math.cos((degrees * Math.PI) / 180),
             radius * Math.sin((degrees * Math.PI) / 180),
         ]
         let line = [corner(-90), corner(30), corner(150), corner(-90)]
-        for (let i = 0; i < levels; i++) line = refine(line)
-        // 3 * 4^levels segments: the middle one of the line is the bottom side
-        const segments = line.length - 1
-        const middle = segments / 2
-        const points = [...line.slice(middle), ...line.slice(1, middle + 1)]
+        for (let i = 0; i < levels; i++) line = refine(line, tooth ?? KOCH_TOOTH)
+        // a custom tooth may reach far: the whole line is brought to the size
+        if (tooth) {
+            const far = Math.max(...line.map(([x, y]) => Math.hypot(x, y)))
+            line = line.map(([x, y]) => [(x * radius) / far, (y * radius) / far])
+        }
+        // the three sides have the same number of segments: start in the middle
+        // of the bottom one
+        const side = (line.length - 1) / 3
+        const seam = side + Math.floor(side / 2)
+        const points = [...line.slice(seam), ...line.slice(1, seam + 1)]
         cache.set(key, {
             points,
             top: Math.max(...points.map(([, y]) => -y)),
             reach: Math.max(...points.map(([x, y]) => Math.hypot(x, y))),
+            corner: Math.hypot(...line[0]),
+            arrival: lengthOf(points.slice(0, line.length - seam)),
         })
         if (cache.size > 12) cache.delete(cache.keys().next().value)
     }
