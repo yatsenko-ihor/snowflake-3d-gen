@@ -178,7 +178,7 @@ function kochTab({ params }) {
 }
 
 function reiterTab({ params }) {
-    const cards = Object.entries(reiters).map(([name, own]) => {
+    const cards = params.reiterRule !== 'water' ? [] : Object.entries(reiters).map(([name, own]) => {
         const fills = snowflakeFills({ ...params, method: 'reiter', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT, reiterGrid: 24, length: 50 })
         const path = fills
             .flatMap((fill) => [fill, ...fill.holes])
@@ -191,8 +191,11 @@ function reiterTab({ params }) {
             <button type="button" data-info="reiter" title="${t('reiterInfoTitle')}" aria-label="${t('reiterInfoTitle')}">${icon('info')}</button>
         </div>
         <div class="cards">${cards.join('')}</div>
-        ${row('reiterAlpha', params.reiterAlpha)}${row('reiterBeta', params.reiterBeta)}
-        ${row('reiterGamma', params.reiterGamma)}${row('reiterGrid', params.reiterGrid)}
+        <div class="field"><span>${t('reiterRule')}</span><div class="choice">${['water', 'one', 'odd'].map((rule) =>
+            `<button type="button" data-rule="${rule}" ${pressed(params.reiterRule === rule)}>${t(`rule_${rule}`)}</button>`).join('')}</div></div>
+        ${params.reiterRule === 'water' ? `${row('reiterAlpha', params.reiterAlpha)}${row('reiterBeta', params.reiterBeta)}
+        ${row('reiterGamma', params.reiterGamma)}` : `<p class="hint">${t(`ruleHint_${params.reiterRule}`)}</p>`}
+        ${row('reiterGrid', params.reiterGrid)}${row('rayCount', armCount(params))}
         ${row('diameter', params.length * 2)}`
 }
 
@@ -246,7 +249,7 @@ function detailsTab({ params }) {
         ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
         ${row('diameter', params.length * 2)}${isReiter(params) ? '' : row('thickness', params.thickness)}
-        ${generated ? '' : row('stemThickness', params.stemThickness)}${generated && !isCrystal(params) ? '' : row('rayCount', armCount(params))}
+        ${generated ? '' : row('stemThickness', params.stemThickness)}${generated && !isCrystal(params) && !isReiter(params) ? '' : row('rayCount', armCount(params))}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         ${stem}
         <h3>${t('loop')}</h3>
@@ -456,9 +459,10 @@ export function createPanel(element, state) {
             params.lsystem = systemOf(lsystems[d.lsystem])
             params.thickness = lsystems[d.lsystem].thickness
         }
+        else if (d.rule) params.reiterRule = d.rule
         else if (d.reiter) {
             const own = reiters[d.reiter]
-            Object.assign(params, { reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
+            Object.assign(params, { reiterRule: 'water', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
         }
         else if (d.spokes) params.kochSpokes = d.spokes === '1'
         else if (d.loop) params.loopEnabled = d.loop === '1'

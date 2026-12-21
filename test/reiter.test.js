@@ -85,3 +85,31 @@ test('a file with the Reiter method is read back, and a bad number is limited', 
     assert.equal(read.reiterGrid, 60)
     assert.equal(read.reiterGamma, 0)
 })
+
+test('the Packard rules grow six equal arms and a file keeps the rule', () => {
+    for (const rule of ['one', 'odd']) {
+        const { cells } = grow({ grid: 20, rule })
+        const set = new Set(cells.map(([q, r]) => `${q},${r}`))
+        assert.ok(cells.length > 20, rule)
+        for (const [q, r] of cells) assert.ok(set.has(`${-r},${q + r}`), `${rule} ${q},${r}`)
+        const params = model({ reiterRule: rule })
+        assert.equal(parseModel(serialize(params)).reiterRule, rule)
+        assert.ok(generatePolygons(params).length >= 2)
+    }
+    const text = JSON.parse(serialize(model()))
+    text.params.reiterRule = 'nonsense'
+    assert.equal(parseModel(JSON.stringify(text)).reiterRule, 'water')
+})
+
+test('the ray count of a crystal: one arm, copied, and the arm still points up', () => {
+    for (const rays of [3, 5, 8, 12]) {
+        const params = model({ rotationStep: 360 / rays })
+        const fills = snowflakeFills(params)
+        assert.equal(fills.length % rays, 0, `${rays}`)
+        const result = reiter({ alpha: 1, beta: 0.5, gamma: 0.0005, grid: 24, radius: 50, rays })
+        assert.ok(result.top > 49.9, `${rays}`)
+        // every copy is the first one turned: the farthest point is the same
+        const far = Math.max(...fills.flat().map(([x, y]) => Math.hypot(x, y)))
+        assert.ok(Math.abs(far - 50) < 1e-6, `${rays}`)
+    }
+})

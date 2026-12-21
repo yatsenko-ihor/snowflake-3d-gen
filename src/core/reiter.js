@@ -6,6 +6,9 @@
 
 // the panel and the file count the freezing water in these units
 export const GAMMA_UNIT = 10000
+// 'water': Reiter's model. The Packard rules: a cell freezes when exactly one
+// ('one'), or an odd number ('odd'), of its six neighbours are ice.
+export const REITER_RULES = ['water', 'one', 'odd']
 export const MIN_GRID = 12
 export const MAX_GRID = 60
 const MAX_STEPS = 3000
@@ -22,7 +25,8 @@ const hexDistance = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)
 
 // The cells that freeze, as [q, r, step at which the cell froze], and the number
 // of steps. Stops when the ice reaches the edge of the grid.
-export function grow({ alpha, beta, gamma, grid }) {
+export function grow({ alpha, beta, gamma, grid, rule = 'water' }) {
+    if (rule !== 'water') return packard(rule, gridOf(grid))
     const N = gridOf(grid)
     const W = 2 * N + 3
     const at = (q, r) => (r + N + 1) * W + q + N + 1
@@ -77,6 +81,34 @@ export function grow({ alpha, beta, gamma, grid }) {
         if (frozen[index[n]] >= 0) frozenCells.push([q, r, frozen[index[n]]])
     })
     return { cells: frozenCells, steps }
+}
+
+// The Packard snowflake: no water, only a rule about the neighbours
+function packard(rule, N) {
+    const key = (q, r) => `${q},${r}`
+    const time = new Map([[key(0, 0), 0]])
+    const frozen = [[0, 0, 0]]
+    let steps = 0
+    for (let reach = 0; steps < MAX_STEPS && reach < N - 1; steps++) {
+        const found = []
+        // only the cells around the ice can freeze
+        const candidates = new Set()
+        for (const [q, r] of frozen)
+            for (const [dq, dr] of NEIGHBOURS) candidates.add(key(q + dq, r + dr))
+        for (const id of candidates) {
+            if (time.has(id)) continue
+            const [q, r] = id.split(',').map(Number)
+            const near = NEIGHBOURS.filter(([dq, dr]) => time.has(key(q + dq, r + dr))).length
+            if (rule === 'one' ? near === 1 : near % 2 === 1) found.push([q, r])
+        }
+        if (!found.length) break
+        for (const [q, r] of found) {
+            time.set(key(q, r), steps + 1)
+            frozen.push([q, r, steps + 1])
+            reach = Math.max(reach, hexDistance(q, r))
+        }
+    }
+    return { cells: frozen.filter(([q, r]) => hexDistance(q, r) <= N), steps }
 }
 
 // a vertex of the grid has integer coordinates (X, Y) in units of (SQRT3 / 2, 1 / 2)
@@ -139,33 +171,52 @@ const cache = new Map()
 
 // The crystal as polygons in millimetres, the first arm pointing up (y grows
 // downwards): { outlines: [polygon with .holes], cells: [{ polygon, at }], ... }
-export function reiter({ alpha, beta, gamma, grid, radius }) {
-    const id = [alpha, beta, gamma, gridOf(grid), radius].join(' ')
+export function reiter({ alpha, beta, gamma, grid, radius, rule = 'water', rays = 6 }) {
+    const id = [alpha, beta, gamma, gridOf(grid), radius, rule, rays].join(' ')
     if (cache.has(id)) return cache.get(id)
-    const { cells, steps } = grow({ alpha, beta, gamma, grid })
+    const grown = grow({ alpha, beta, gamma, grid, rule })
+    const { steps } = grown
+    // The grid has six arms. For another number, one arm is cut out of the
+    // crystal, as a wedge, and copied around the centre.
+    const half = Math.min(30, 180 / rays)
+    const cells = rays === 6 ? grown.cells : grown.cells.filter(([q, r]) => {
+        const angle = (Math.atan2(1.5 * r, SQRT3 * (q + r / 2)) * 180) / Math.PI
+        return Math.abs(angle) <= half + 1e-9 || (q === 0 && r === 0)
+    })
     const rings = loops(cells)
     const lattice = rings.flat()
     // the farthest point of the crystal gets to `radius`
     const far = Math.max(...lattice.map(([X, Y]) => Math.hypot((X * SQRT3) / 2, Y / 2)))
     const k = radius / far
     // turned a quarter, so that the first arm points up
-    const place = ([X, Y]) => [(Y / 2) * k, -((X * SQRT3) / 2) * k]
+    const copies = rays === 6 ? 1 : rays
+    const placeAt = (copy) => {
+        const turn = (copy * 2 * Math.PI) / copies
+        return ([X, Y]) => {
+            const [x, y] = [(Y / 2) * k, -((X * SQRT3) / 2) * k]
+            return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)]
+        }
+    }
     const outers = rings.filter((ring) => area(ring) > 0)
     const holes = rings.filter((ring) => area(ring) < 0)
-    const outlines = outers.map((ring) => Object.assign(ring.map(place), { holes: [] }))
     const sizes = outers.map(area)
-    for (const hole of holes) {
-        let best = -1
-        outers.forEach((ring, i) => {
-            if (inside(hole[0], ring) && (best < 0 || sizes[i] < sizes[best])) best = i
-        })
-        if (best >= 0) outlines[best].holes.push(hole.map(place))
+    const outlines = []
+    const shapes = []
+    for (let copy = 0; copy < copies; copy++) {
+        const place = placeAt(copy)
+        const own = outers.map((ring) => Object.assign(ring.map(place), { holes: [] }))
+        for (const hole of holes) {
+            let best = -1
+            outers.forEach((ring, i) => {
+                if (inside(hole[0], ring) && (best < 0 || sizes[i] < sizes[best])) best = i
+            })
+            if (best >= 0) own[best].holes.push(hole.map(place))
+        }
+        outlines.push(...own)
+        for (const [q, r, time] of cells)
+            shapes.push({ polygon: CORNERS.map((_, i) => place(corner(q, r, i))), at: time })
     }
-    const shapes = cells.map(([q, r, time]) => ({
-        polygon: CORNERS.map((_, i) => place(corner(q, r, i))),
-        at: time,
-    }))
-    const top = -Math.min(...lattice.map((p) => place(p)[1]))
+    const top = -Math.min(...lattice.map((p) => placeAt(0)(p)[1]))
     const result = { outlines, cells: shapes, steps, top, reach: radius }
     cache.set(id, result)
     if (cache.size > 20) cache.delete(cache.keys().next().value)

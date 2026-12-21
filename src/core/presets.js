@@ -18,6 +18,9 @@ export const lsystems = {
     hilbert: { axiom: 'A', rules: 'A=+BF-AFA-FB+\nB=-AF+BFB+FA-', angle: 90, heading: 0, depth: 4, thickness: 1.6 },
     sierpinski: { axiom: 'F', rules: 'F=G-F-G\nG=F+G+F', angle: 60, heading: 0, depth: 5, thickness: 1.4 },
     gosper: { axiom: 'F', rules: 'F=F-G--G+F++FF+G-\nG=+F-GG--G-F++F+G', angle: 60, heading: 0, depth: 3, thickness: 1.4 },
+    antikoch: { axiom: 'F--F--F', rules: 'F=F-F++F-F', angle: 60, heading: 60, depth: 3, thickness: 2 },
+    cesaro: { axiom: 'F--F--F', rules: 'F=F+F--F+F', angle: 85, heading: 60, depth: 3, thickness: 1.6 },
+    penta: { axiom: 'F-F-F-F-F', rules: 'F=F-F++F+F-F-F', angle: 72, heading: 0, depth: 3, thickness: 1.4 },
     plant: { axiom: 'X', rules: 'X=F+[[X]-X]-F[-FX]+X\nF=FF', angle: 25, heading: -90, depth: 4, thickness: 1.6 },
 }
 
@@ -100,6 +103,7 @@ export function makeParams(name = 'classic') {
         reiterAlpha: 1, // 0.5..2.5: how fast the water spreads
         reiterBeta: 0.5, // 0.2..0.95: the water in the air
         reiterGamma: 5, // 0..100 (in 0.0001): the water that freezes at once
+        reiterRule: 'water', // 'water': the Reiter model; 'one', 'odd': the Packard rules
         reiterGrid: 36, // 12..60: cells from the centre to the edge
         kochSpokes: false, // three lines through the centre that hold the rings together
         lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth
