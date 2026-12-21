@@ -28,15 +28,21 @@ export const lsystems = {
 export const systemOf = ({ thickness, ...system }) => system
 
 // Ready-made Koch snowflakes with copies inside, held together by spokes
+// Every example sets all the numbers, so that it does not depend on the last one.
+const kochExample = (own) => ({
+    kochDepth: 3, kochRings: 1, kochScale: 0.6, kochTwist: 0, kochSpokes: false, kochFill: false, kochFillShift: 25, ...own,
+})
 export const kochExamples = {
-    threeRings: { kochDepth: 3, kochRings: 3, kochTwist: 20, kochSpokes: true },
-    twoRings: { kochDepth: 3, kochRings: 2, kochScale: 0.55, kochTwist: 0, kochSpokes: true },
+    threeRings: kochExample({ kochRings: 3, kochTwist: 20, kochSpokes: true }),
+    twoRings: kochExample({ kochRings: 2, kochScale: 0.55, kochSpokes: true }),
+    triangles: kochExample({ kochFill: true, kochFillShift: 25 }),
 }
 
 // Ready-made crystals of the DLA method: the number that picks the crystal, and its stickiness
 export const crystals = {
     starry: { seed: 3, stickiness: 0.6 },
     lacy: { seed: 6, stickiness: 0.2 },
+    bulbs: { seed: 2, stickiness: 0.8 },
 }
 
 // Ready-made snow crystals of the Reiter method: the water the air holds (beta)
