@@ -45,6 +45,8 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/ui/formula-help.js` | вікно «i» з поясненням формул і прикладами |
 | `src/core/dla.js` | метод DLA: кристал як дерево коротких ліній; `params.method = 'dla'`, той самий `seed` дає той самий кристал |
 | `src/core/koch.js` | метод «Фрактал»: замкнена лінія сніжинки Коха; `params.method = 'koch'`, `params.kochDepth` 1–4 |
+| `src/core/reiter.js` | метод «Лід»: клітинний автомат Рейтера на шестикутній сітці, контури з клітин; `params.method = 'reiter'`, `reiterAlpha/Beta/Gamma/Grid` |
+| `src/core/holes.js` | `holesOf(polygon)`: отвір вушка (`.hole`) або отвори заповненої фігури (`.holes`) |
 | `src/core/lsystem.js` | метод L-система: розбір правил, переписування з обмеженнями, «черепашка»; `params.method = 'lsystem'`, `params.lsystem` |
 | `src/ui/info.js` | вікно «i» з поясненням і посиланням на Вікіпедію: тексти й посилання з `i18n.js` за ключами `<назва>Info1…`, `<назва>Wiki`, `<назва>WikiUrl` |
 | `src/ui/growth.js` | кнопка «Ріст»; саму геометрію росту дає `grownStrokes` у `geometry.js` |

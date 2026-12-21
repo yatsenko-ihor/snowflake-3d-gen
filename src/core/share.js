@@ -19,6 +19,10 @@ const ranges = {
     kochRings: [1, 6],
     kochScale: [0.3, 0.9],
     kochTwist: [-180, 180],
+    reiterAlpha: [0.5, 2.5],
+    reiterBeta: [0.2, 0.95],
+    reiterGamma: [0, 100],
+    reiterGrid: [12, 60],
     loopRadius: [1.5, 100],
     loopOffset: [0, 500],
     seed: [0, 4294967295],
@@ -78,8 +82,9 @@ export function parseModel(text) {
     params.seed = Math.round(params.seed)
     params.kochDepth = Math.round(params.kochDepth)
     params.kochRings = Math.round(params.kochRings)
+    params.reiterGrid = Math.round(params.reiterGrid)
     params.kochSpokes = source.kochSpokes === true
-    params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem'], 'branches')
+    params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem', 'reiter'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
     if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color

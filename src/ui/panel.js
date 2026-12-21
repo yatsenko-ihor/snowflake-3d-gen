@@ -4,16 +4,17 @@ import {
     MAX_RAYS, removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
 import {
-    armCount, branchPoints, formulaError, isCrystal, isGenerated, isKoch, isLSystem, lsystemInfo, MIN_WIDTH,
-    snowflakeStrokes, toothError, toothPoints,
+    armCount, branchPoints, formulaError, isCrystal, isGenerated, isKoch, isLSystem, isReiter, lsystemInfo, MIN_WIDTH,
+    snowflakeFills, snowflakeStrokes, toothError, toothPoints,
 } from '../core/geometry.js'
 import { lsystem, MAX_DEPTH } from '../core/lsystem.js'
+import { GAMMA_UNIT, REITER_RANGES } from '../core/reiter.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { loopOutline, loopShapes } from '../core/loop.js'
 import { modelSize } from '../core/polygons.js'
 import {
-    formulas, lsystems, makeParams, presets, systemOf, toothDefaults, toothFormulas,
+    formulas, lsystems, makeParams, presets, reiters, systemOf, toothDefaults, toothFormulas,
 } from '../core/presets.js'
 import { openFormulaHelp } from './formula-help.js'
 import { openInfo } from './info.js'
@@ -35,6 +36,10 @@ const fields = {
     kochRings: [1, 6, 1],
     kochScale: [0.3, 0.9, 0.05],
     kochTwist: [-90, 90, 5],
+    reiterAlpha: [...REITER_RANGES.reiterAlpha, 0.05],
+    reiterBeta: [...REITER_RANGES.reiterBeta, 0.01],
+    reiterGamma: [...REITER_RANGES.reiterGamma, 1],
+    reiterGrid: [...REITER_RANGES.reiterGrid, 1],
     lAngle: [1, 180, 1],
     lHeading: [-180, 180, 5],
     lDepth: [1, MAX_DEPTH, 1],
@@ -172,6 +177,25 @@ function kochTab({ params }) {
         ${toothEditor(params)}`
 }
 
+function reiterTab({ params }) {
+    const cards = Object.entries(reiters).map(([name, own]) => {
+        const fills = snowflakeFills({ ...params, method: 'reiter', reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT, reiterGrid: 24, length: 50 })
+        const path = fills
+            .flatMap((fill) => [fill, ...fill.holes])
+            .map((ring) => `M${ring.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`)
+            .join('')
+        return `<button type="button" data-reiter="${name}"><svg viewBox="-56 -56 112 112" fill="currentColor"><path fill-rule="evenodd" d="${path}"/></svg>${t(`ri_${name}`)}</button>`
+    })
+    return `<div class="hint-row">
+            <p class="hint">${t('reiterHint')}</p>
+            <button type="button" data-info="reiter" title="${t('reiterInfoTitle')}" aria-label="${t('reiterInfoTitle')}">${icon('info')}</button>
+        </div>
+        <div class="cards">${cards.join('')}</div>
+        ${row('reiterAlpha', params.reiterAlpha)}${row('reiterBeta', params.reiterBeta)}
+        ${row('reiterGamma', params.reiterGamma)}${row('reiterGrid', params.reiterGrid)}
+        ${row('diameter', params.length * 2)}`
+}
+
 // the texts of the L-system, as the editor shows them
 function lsystemMessages(params) {
     const info = lsystemInfo(params)
@@ -221,8 +245,8 @@ function detailsTab({ params }) {
         ${modeChoice(params.stem)}
         ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
-        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
-        ${generated ? '' : row('stemThickness', params.stemThickness)}${isKoch(params) || isLSystem(params) ? '' : row('rayCount', armCount(params))}
+        ${row('diameter', params.length * 2)}${isReiter(params) ? '' : row('thickness', params.thickness)}
+        ${generated ? '' : row('stemThickness', params.stemThickness)}${generated && !isCrystal(params) ? '' : row('rayCount', armCount(params))}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         ${stem}
         <h3>${t('loop')}</h3>
@@ -240,12 +264,13 @@ function detailsTab({ params }) {
 const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], details: ['details', detailsTab] }
 const crystalTabs = { shape: ['crystal', crystalTab], details: tabs.details }
 const kochTabs = { shape: ['kochTab', kochTab], details: tabs.details }
+const reiterTabs = { shape: ['reiterTab', reiterTab], details: tabs.details }
 const lsystemTabs = { shape: ['lsystem', lsystemTab], details: tabs.details }
 const tabsOf = (params) =>
-    isLSystem(params) ? lsystemTabs : isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs
+    isReiter(params) ? reiterTabs : isLSystem(params) ? lsystemTabs : isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs
 
 function methodChoice(params) {
-    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch'], ['lsystem', 'lsystem']].map(
+    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch'], ['lsystem', 'lsystem'], ['reiter', 'reiter']].map(
         ([method, key]) => `<button type="button" data-method="${method}" ${pressed(params.method === method)}>${t(key)}</button>`)
     return `<div class="choice method">${options.join('')}</div>`
 }
@@ -293,7 +318,11 @@ export function createPanel(element, state) {
             const stored = Math.min(max, Math.max(min, name === 'depth' ? Math.round(value) : value))
             return (state.params.lsystem[name] = stored)
         }
-        let stored = Math.max(minimum[key], value)
+        let stored = Math.max(minimum[key] ?? 0, value)
+        if (REITER_RANGES[key]) {
+            stored = clamp(value, REITER_RANGES[key])
+            if (key === 'reiterGrid' || key === 'reiterGamma') stored = Math.round(stored)
+        }
         if (key === 'stickiness') stored = Math.min(1, stored)
         if (key === 'kochDepth') stored = Math.min(4, Math.round(stored))
         if (key === 'kochRings') stored = Math.min(6, Math.round(stored))
@@ -426,6 +455,10 @@ export function createPanel(element, state) {
         else if (d.lsystem) {
             params.lsystem = systemOf(lsystems[d.lsystem])
             params.thickness = lsystems[d.lsystem].thickness
+        }
+        else if (d.reiter) {
+            const own = reiters[d.reiter]
+            Object.assign(params, { reiterAlpha: own.alpha, reiterBeta: own.beta, reiterGamma: own.gamma * GAMMA_UNIT })
         }
         else if (d.spokes) params.kochSpokes = d.spokes === '1'
         else if (d.loop) params.loopEnabled = d.loop === '1'

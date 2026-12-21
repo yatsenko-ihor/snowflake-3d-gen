@@ -24,6 +24,16 @@ export const lsystems = {
 // the L-system of a model without the line width, which is a setting of its own
 export const systemOf = ({ thickness, ...system }) => system
 
+// Ready-made snow crystals of the Reiter method: the water the air holds (beta)
+// and how much of it freezes at once (gamma) decide how the crystal looks
+export const reiters = {
+    fern: { alpha: 1, beta: 0.5, gamma: 0.0005 },
+    star: { alpha: 1, beta: 0.4, gamma: 0.0001 },
+    ribs: { alpha: 1, beta: 0.6, gamma: 0.0001 },
+    lace: { alpha: 1, beta: 0.7, gamma: 0.0001 },
+    bold: { alpha: 1, beta: 0.45, gamma: 0.005 },
+}
+
 // Teeth of the Koch method: x goes from 0 to 1 along a segment, y is the height
 // out of it as a part of the segment (blen is 1). [mode, formula]
 export const toothFormulas = {
@@ -79,7 +89,7 @@ export const presets = {
 export function makeParams(name = 'classic') {
     const preset = presets[name]
     return {
-        method: 'branches', // or 'dla': a random crystal, 'koch': the Koch snowflake, 'lsystem'
+        method: 'branches', // or 'dla': a random crystal, 'koch': the Koch snowflake, 'lsystem', 'reiter'
         seed: 1, // which crystal
         stickiness: 1, // 0.05..1: the higher, the more airy the crystal
         kochDepth: 3, // 1..4: how many times the sides of the Koch snowflake grow bumps
@@ -87,6 +97,10 @@ export function makeParams(name = 'classic') {
         kochRings: 1, // 1..6: copies of the snowflake inside, each smaller by kochScale
         kochScale: 0.6, // 0.3..0.9
         kochTwist: 0, // degrees: every copy is turned by this much more than the one outside
+        reiterAlpha: 1, // 0.5..2.5: how fast the water spreads
+        reiterBeta: 0.5, // 0.2..0.95: the water in the air
+        reiterGamma: 5, // 0..100 (in 0.0001): the water that freezes at once
+        reiterGrid: 36, // 12..60: cells from the centre to the edge
         kochSpokes: false, // three lines through the centre that hold the rings together
         lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth
         length: 50, // arm, mm: half of the diameter

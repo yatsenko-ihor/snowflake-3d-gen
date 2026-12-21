@@ -1,4 +1,4 @@
-import { loopRing, snowflakeStrokes } from './geometry.js'
+import { loopRing, snowflakeCells, snowflakeFills, snowflakeStrokes } from './geometry.js'
 
 // the rectangle that covers one segment of a line
 export function segmentPolygon([x1, y1], [x2, y2], width) {
@@ -77,6 +77,8 @@ export function growthPieces(params, step = 1.5) {
             pieces.push({ at: reached[i], polygon })
         }
     }
+    // the cells of a crystal freeze one after another
+    for (const { polygon, at } of snowflakeCells(params)) pieces.push({ at, polygon })
     return pieces.sort((a, b) => a.at - b.at)
 }
 
@@ -86,6 +88,7 @@ export function generatePolygons(params) {
         ...points.slice(1).map((point, i) => segmentPolygon(points[i], point, width)),
         ...joinPolygons(points, width),
     ])
+    polygons.push(...snowflakeFills(params))
     const ring = loopRing(params)
     if (ring) {
         const outer = [...ring.outer]

@@ -1,6 +1,7 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
 // All lengths are millimetres.
 import { crystal } from './dla.js'
+import { GAMMA_UNIT, reiter } from './reiter.js'
 import { koch, levelsOf, MAX_RINGS } from './koch.js'
 import { lsystem } from './lsystem.js'
 import { lsystems } from './presets.js'
@@ -145,7 +146,21 @@ export const isCrystal = (params) => params.method === 'dla'
 export const isKoch = (params) => params.method === 'koch'
 // the methods that draw the whole shape themselves: no stem, no branches to edit
 export const isLSystem = (params) => params.method === 'lsystem'
-export const isGenerated = (params) => isCrystal(params) || isKoch(params) || isLSystem(params)
+// the snow crystal of the cellular automaton: made of filled shapes, not of lines
+export const isReiter = (params) => params.method === 'reiter'
+export const isGenerated = (params) => isCrystal(params) || isKoch(params) || isLSystem(params) || isReiter(params)
+
+export const reiterOf = (params) =>
+    reiter({
+        alpha: params.reiterAlpha, beta: params.reiterBeta, gamma: params.reiterGamma / GAMMA_UNIT,
+        grid: params.reiterGrid, radius: params.length,
+    })
+
+// The filled shapes of the model: polygons, each with its `.holes`
+export const snowflakeFills = (params) => (isReiter(params) ? reiterOf(params).outlines : [])
+
+// the same area as small pieces, each with the moment it appears (for the growth)
+export const snowflakeCells = (params) => (isReiter(params) ? reiterOf(params).cells : [])
 
 // The L-system of the model as written, for the messages of the editor
 export const lsystemInfo = (params) => lsystem({ ...params.lsystem, radius: params.length })
@@ -294,6 +309,7 @@ function crystalStrokes(params) {
 function generatedTop(params) {
     if (isKoch(params)) return kochOf(params).top
     if (isLSystem(params)) return lsystemOf(params).top
+    if (isReiter(params)) return reiterOf(params).top
     const { lines } = crystalOf(params)
     let top = 0
     for (let arm = 0; arm < armCount(params); arm++) {
@@ -308,6 +324,7 @@ function generatedTop(params) {
 export function armReach(params) {
     if (isKoch(params)) return Math.max(params.length, kochOf(params).reach)
     if (isLSystem(params)) return Math.max(params.length, lsystemOf(params).reach)
+    if (isReiter(params)) return params.length
     if (isCrystal(params)) return Math.max(params.length, crystalOf(params).reach)
     return Math.max(params.length, ...stemPoints(params).map(([x, y]) => Math.hypot(x, y)))
 }
@@ -320,6 +337,7 @@ export function armCount(params) {
 // Every line of the snowflake as { points, width }. The first arm points up
 // and carries the loop; y grows downwards, as on the screen.
 export function snowflakeStrokes(params) {
+    if (isReiter(params)) return []
     if (isKoch(params)) return kochStrokes(params)
     if (isLSystem(params)) return lsystemStrokes(params)
     if (isCrystal(params)) return crystalStrokes(params)
