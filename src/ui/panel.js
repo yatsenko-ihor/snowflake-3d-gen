@@ -3,7 +3,7 @@ import {
     addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
     removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
-import { branchPoints, formulaError, isCrystal, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
+import { branchPoints, formulaError, isCrystal, isKoch, MIN_WIDTH, snowflakeStrokes } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
 import { loopOutline, loopShapes } from '../core/loop.js'
@@ -23,11 +23,12 @@ const fields = {
     stemThickness: [0.1, 3, 0.1],
     rotationStep: [15, 180, 5],
     stickiness: [0.05, 1, 0.05],
+    kochDepth: [1, 4, 1],
     loopRadius: [2, 12, 0.5],
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rotationStep: 5, stickiness: 0.05, loopRadius: 1.5, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rotationStep: 5, stickiness: 0.05, kochDepth: 1, loopRadius: 1.5, loopOffset: 0 }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
 
 const pressed = (on) => `aria-pressed="${on}"`
@@ -124,6 +125,14 @@ function crystalTab({ params }) {
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
 }
 
+function kochTab({ params }) {
+    return `<p class="hint">${t('kochHint')}</p>
+        <div class="pair">
+            <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>
+        ${row('kochDepth', params.kochDepth)}
+        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
+}
+
 function loopShapeChoice(params) {
     const options = loopShapes.map((name) => {
         const points = loopOutline(name, 0, 0, 5).join(' ')
@@ -135,14 +144,14 @@ function loopShapeChoice(params) {
 }
 
 function detailsTab({ params }) {
-    const crystalMode = isCrystal(params)
+    const crystalMode = isCrystal(params) || isKoch(params)
     // the stem belongs to the branches method only
     const stem = crystalMode ? '' : `<h3>${t('stem')}</h3>
         ${modeChoice(params.stem)}
         ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
-        ${crystalMode ? '' : row('stemThickness', params.stemThickness)}${row('rotationStep', params.rotationStep)}
+        ${crystalMode ? '' : row('stemThickness', params.stemThickness)}${isKoch(params) ? '' : row('rotationStep', params.rotationStep)}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         ${stem}
         <h3>${t('loop')}</h3>
@@ -159,9 +168,11 @@ function detailsTab({ params }) {
 
 const tabs = { shape: ['shapes', shapesTab], branch: ['branches', branchTab], details: ['details', detailsTab] }
 const crystalTabs = { shape: ['crystal', crystalTab], details: tabs.details }
+const kochTabs = { shape: ['koch', kochTab], details: tabs.details }
+const tabsOf = (params) => (isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs)
 
 function methodChoice(params) {
-    const options = [['branches', 'rays'], ['dla', 'crystal']].map(
+    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch']].map(
         ([method, key]) => `<button type="button" data-method="${method}" ${pressed(params.method === method)}>${t(key)}</button>`)
     return `<div class="choice method">${options.join('')}</div>`
 }
@@ -177,7 +188,7 @@ export function createPanel(element, state) {
         const focus = focusSelector()
         const body = element.querySelector('.panel-body')
         scroll = body?.scrollTop ?? scroll
-        const shown = isCrystal(state.params) ? crystalTabs : tabs
+        const shown = tabsOf(state.params)
         if (!shown[state.tab]) state.tab = 'shape'
         const names = Object.entries(shown).map(([id, [key]]) =>
             `<button type="button" role="tab" data-tab="${id}" ${pressed(state.tab === id)}>${t(key)}</button>`)
@@ -203,6 +214,7 @@ export function createPanel(element, state) {
         }
         let stored = Math.max(minimum[key], value)
         if (key === 'stickiness') stored = Math.min(1, stored)
+        if (key === 'kochDepth') stored = Math.min(4, Math.round(stored))
         if (key === 'diameter') state.params.length = stored / 2
         else state.params[key] = stored
         return stored
