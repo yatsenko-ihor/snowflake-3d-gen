@@ -27,6 +27,7 @@ const paths = {
 }
 
 export const iconNames = Object.keys(paths)
+export const iconPath = (name) => paths[name]
 
 export const icon = (name) =>
     `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`
