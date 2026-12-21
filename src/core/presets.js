@@ -32,6 +32,7 @@ export const toothFormulas = {
     toothWave: ['y=f(x)', 'Math.sin(x*Math.PI*2)*0.15'],
     toothDent: ['y=f(x)', '-Math.max(0, 0.5 - Math.abs(x - 0.5))*0.6'],
     toothSaw: ['y=f(x)', '(x*3 % 1)*0.2'],
+    toothCurl: ['param', 't - 0.15*Math.sin(t*2*Math.PI), 0.2*(1 - Math.cos(t*2*Math.PI))'],
 }
 
 // what a mode of the tooth shows before the user types
@@ -83,6 +84,10 @@ export function makeParams(name = 'classic') {
         stickiness: 1, // 0.05..1: the higher, the more airy the crystal
         kochDepth: 3, // 1..4: how many times the sides of the Koch snowflake grow bumps
         kochTooth: { mode: 'line', formula: '' }, // 'line': the classic bump, else a formula
+        kochRings: 1, // 1..6: copies of the snowflake inside, each smaller by kochScale
+        kochScale: 0.6, // 0.3..0.9
+        kochTwist: 0, // degrees: every copy is turned by this much more than the one outside
+        kochSpokes: false, // three lines through the centre that hold the rings together
         lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth
         length: 50, // arm, mm: half of the diameter
         height: 3, // printed height, mm

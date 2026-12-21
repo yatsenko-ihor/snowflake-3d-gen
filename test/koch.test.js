@@ -158,3 +158,66 @@ test('a model file keeps the tooth and drops the editor notes', () => {
     assert.equal(odd.kochTooth.mode, 'line')
     assert.ok(odd.kochTooth.formula.length <= 500)
 })
+
+const reachOf = (points) => Math.max(...points.map(([x, y]) => Math.hypot(x, y)))
+
+test('copies inside are smaller by the scale and have one level less each', () => {
+    const strokes = snowflakeStrokes(fractal({ kochRings: 3, kochScale: 0.6, kochDepth: 3 }))
+    assert.equal(strokes.length, 3)
+    strokes.forEach(({ points }, k) => {
+        assert.ok(Math.abs(reachOf(points) - 50 * 0.6 ** k) < 1e-6, `ring ${k}`)
+        assert.equal(points.length - 2, 3 * 4 ** (3 - k), `ring ${k}`)
+    })
+    // the deepest copy keeps at least one level
+    const deep = snowflakeStrokes(fractal({ kochRings: 6, kochDepth: 2 }))
+    assert.equal(deep.at(-1).points.length - 2, 3 * 4)
+})
+
+test('the twist turns each copy a bit more than the one outside, not the outer ring', () => {
+    const plain = snowflakeStrokes(fractal({ kochRings: 3 }))
+    const turned = snowflakeStrokes(fractal({ kochRings: 3, kochTwist: 30 }))
+    assert.deepEqual(turned[0], plain[0])
+    for (const k of [1, 2]) {
+        assert.notDeepEqual(turned[k].points, plain[k].points)
+        assert.ok(Math.abs(reachOf(turned[k].points) - reachOf(plain[k].points)) < 1e-9)
+        const angle = (k * 30 * Math.PI) / 180
+        const [x, y] = plain[k].points[0]
+        const [u, v] = turned[k].points[0]
+        assert.ok(Math.hypot(u - (x * Math.cos(angle) - y * Math.sin(angle)), v - (x * Math.sin(angle) + y * Math.cos(angle))) < 1e-9)
+    }
+})
+
+test('three spokes through the centre come only with more than one ring', () => {
+    assert.equal(snowflakeStrokes(fractal({ kochRings: 1, kochSpokes: true })).length, 1)
+    const strokes = snowflakeStrokes(fractal({ kochRings: 3, kochSpokes: true }))
+    assert.equal(strokes.length, 6)
+    for (const { points } of strokes.slice(3)) {
+        assert.equal(points.length, 2)
+        assert.ok(Math.abs(points[0][0] + points[1][0]) < 1e-9 && Math.abs(points[0][1] + points[1][1]) < 1e-9)
+        assert.ok(Math.abs(Math.hypot(...points[0]) - 50) < 1e-6)
+    }
+})
+
+test('rings with spokes and the loop make one solid piece, for any tooth', () => {
+    const base = { loopEnabled: true, thickness: 1.6, kochRings: 3, kochTwist: 20, kochSpokes: true }
+    for (const formula of ['', 'Math.sin(x*Math.PI)*0.3']) {
+        const p = fractal({ ...base, kochTooth: formula ? { mode: 'y=f(x)', formula } : undefined })
+        const loops = unionOutline(generatePolygons(p))
+        const outer = loops.filter((l) => loops.filter((o) => o !== l && inside(l[0], o)).length === 0)
+        assert.equal(outer.length, 1, formula)
+    }
+})
+
+test('a model file keeps the rings, the scale, the twist and the spokes, and checks them', () => {
+    const p = fractal({ method: 'koch', kochRings: 4, kochScale: 0.5, kochTwist: -25, kochSpokes: true })
+    const back = parseModel(serialize(p))
+    for (const key of ['kochRings', 'kochScale', 'kochTwist', 'kochSpokes']) assert.equal(back[key], p[key], key)
+    assert.deepEqual(snowflakeStrokes(back), snowflakeStrokes(p))
+    const text = serialize(p)
+        .replace('"kochRings": 4', '"kochRings": 99')
+        .replace('"kochScale": 0.5', '"kochScale": 5')
+        .replace('"kochTwist": -25', '"kochTwist": 1e9')
+        .replace('"kochSpokes": true', '"kochSpokes": "yes"')
+    const odd = parseModel(text)
+    assert.deepEqual([odd.kochRings, odd.kochScale, odd.kochTwist, odd.kochSpokes], [6, 0.9, 180, false])
+})
