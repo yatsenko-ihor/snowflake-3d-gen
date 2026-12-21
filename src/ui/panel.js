@@ -1,10 +1,10 @@
 // The parameters panel: three tabs over the shared state
 import {
-    addBranch, applyToAll, clamp, limits, moveBranch, randomParams,
-    removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
+    addBranch, applyToAll, clamp, limits, moveBranch, randomParams, rotationStepFor,
+    MAX_RAYS, removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
 import {
-    branchPoints, formulaError, isCrystal, isKoch, MIN_WIDTH, snowflakeStrokes, toothError, toothPoints,
+    armCount, branchPoints, formulaError, isCrystal, isKoch, MIN_WIDTH, snowflakeStrokes, toothError, toothPoints,
 } from '../core/geometry.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
@@ -23,14 +23,14 @@ const fields = {
     thickness: [MIN_WIDTH, 6, 0.1],
     height: [1, 10, 0.5],
     stemThickness: [0.1, 3, 0.1],
-    rotationStep: [15, 180, 5],
+    rayCount: [1, 24, 1],
     stickiness: [0.05, 1, 0.05],
     kochDepth: [1, 4, 1],
     loopRadius: [2, 12, 0.5],
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rotationStep: 5, stickiness: 0.05, kochDepth: 1, loopRadius: 1.5, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, loopRadius: 1.5, loopOffset: 0 }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
 
 const pressed = (on) => `aria-pressed="${on}"`
@@ -169,7 +169,7 @@ function detailsTab({ params }) {
         ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
-        ${crystalMode ? '' : row('stemThickness', params.stemThickness)}${isKoch(params) ? '' : row('rotationStep', params.rotationStep)}
+        ${crystalMode ? '' : row('stemThickness', params.stemThickness)}${isKoch(params) ? '' : row('rayCount', armCount(params))}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         ${stem}
         <h3>${t('loop')}</h3>
@@ -235,6 +235,11 @@ export function createPanel(element, state) {
         let stored = Math.max(minimum[key], value)
         if (key === 'stickiness') stored = Math.min(1, stored)
         if (key === 'kochDepth') stored = Math.min(4, Math.round(stored))
+        if (key === 'rayCount') {
+            stored = Math.min(MAX_RAYS, Math.round(stored))
+            state.params.rotationStep = rotationStepFor(stored)
+            return stored
+        }
         if (key === 'diameter') state.params.length = stored / 2
         else state.params[key] = stored
         return stored
@@ -242,6 +247,7 @@ export function createPanel(element, state) {
 
     function getField(key) {
         if (branchKeys[key]) return state.params.branches[state.selected][branchKeys[key]]
+        if (key === 'rayCount') return armCount(state.params)
         return key === 'diameter' ? state.params.length * 2 : state.params[key]
     }
 

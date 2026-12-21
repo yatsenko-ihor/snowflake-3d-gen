@@ -14,6 +14,11 @@ export const limits = {
 const round = (value) => Math.round(value * 100) / 100
 export const clamp = (value, [min, max]) => round(Math.min(max, Math.max(min, value)))
 
+export const MAX_RAYS = 72
+
+// the angle between two rays for a number of rays, 1..72
+export const rotationStepFor = (count) => 360 / Math.min(MAX_RAYS, Math.max(1, Math.round(count)))
+
 export function addBranch(params) {
     if (params.branches.length >= MAX_BRANCHES) return params.branches.length - 1
     params.branches.push(makeBranch([35, 0.25, 0.6]))
