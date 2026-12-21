@@ -1,7 +1,7 @@
 // The shape of the snowflake. The canvas, the previews and both exports use it.
 // All lengths are millimetres.
 import { crystal } from './dla.js'
-import { koch, levelsOf } from './koch.js'
+import { koch, levelsOf, MAX_RINGS } from './koch.js'
 import { lsystem } from './lsystem.js'
 import { lsystems } from './presets.js'
 import { compileExpression } from './expression.js'
@@ -210,19 +210,37 @@ export function toothPoints(tooth, count = SAMPLES) {
     }
 }
 
-function kochOf(params) {
-    const levels = levelsOf(params.kochDepth)
+// The ring number `k` of the Koch method: ring 0 is the snowflake, the others are
+// copies inside it. A copy is smaller by `kochScale` and has one level less, so
+// its details keep about the same size.
+function kochRing(params, k) {
+    const levels = Math.max(1, levelsOf(params.kochDepth) - k)
     const count = Math.min(SAMPLES, Math.max(3, Math.floor(TOOTH_SEGMENTS ** (1 / levels))))
-    return koch({ depth: levels, radius: params.length, tooth: toothPoints(params.kochTooth, count) })
+    const scale = Math.min(0.9, Math.max(0.3, params.kochScale ?? 0.6))
+    return koch({ depth: levels, radius: params.length * scale ** k, tooth: toothPoints(params.kochTooth, count) })
 }
 
-// the closed line of the Koch snowflake and the neck to the loop
+const kochOf = (params) => kochRing(params, 0)
+
+// The rings, the spokes that hold them together and the neck to the loop
 function kochStrokes(params) {
     const { points, top, corner, arrival } = kochOf(params)
     const width = lineWidth(params.thickness)
-    // the line goes once more over its first segment, so the ends do not leave
-    // a notch at the tip where they meet
-    const strokes = [{ start: 0, points: [...points, points[1]], width }]
+    const rings = Math.min(MAX_RINGS, Math.max(1, Math.round(params.kochRings ?? 1)))
+    const strokes = []
+    for (let k = 0; k < rings; k++) {
+        const twist = (k * (params.kochTwist ?? 0) * Math.PI) / 180
+        const ring = (k ? kochRing(params, k).points : points).map(([x, y]) => (twist ? toArm(twist, x, y) : [x, y]))
+        // the line goes once more over its first segment, so the ends do not leave
+        // a notch at the tip where they meet
+        strokes.push({ start: 0, points: [...ring, ring[1]], width })
+    }
+    // three lines through the centre cross every ring, whatever its twist
+    if (params.kochSpokes && rings > 1)
+        for (const degrees of [-90, -30, 30]) {
+            const [x, y] = [corner * Math.cos((degrees * Math.PI) / 180), corner * Math.sin((degrees * Math.PI) / 180)]
+            strokes.push({ start: 0, points: [[x, y], [-x, -y]], width })
+        }
     if (params.loopEnabled) {
         const { offset, drop } = loopGeometry(params)
         const end = top + offset - drop

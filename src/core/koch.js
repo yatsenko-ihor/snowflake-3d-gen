@@ -2,6 +2,7 @@
 // third, again and again. No DOM here.
 
 export const MAX_DEPTH = 4
+export const MAX_RINGS = 6
 
 const cache = new Map()
 

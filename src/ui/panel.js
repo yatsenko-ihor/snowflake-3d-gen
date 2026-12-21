@@ -31,6 +31,9 @@ const fields = {
     rayCount: [1, 24, 1],
     stickiness: [0.05, 1, 0.05],
     kochDepth: [1, 4, 1],
+    kochRings: [1, 6, 1],
+    kochScale: [0.3, 0.9, 0.05],
+    kochTwist: [-90, 90, 5],
     lAngle: [1, 180, 1],
     lHeading: [-180, 180, 5],
     lDepth: [1, MAX_DEPTH, 1],
@@ -38,7 +41,7 @@ const fields = {
     loopOffset: [0, 15, 0.5],
 }
 // the number box accepts more than the slider, down to these values
-const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, loopRadius: 1.5, loopOffset: 0 }
+const minimum = { diameter: 20, thickness: MIN_WIDTH, height: 0.8, stemThickness: 0.1, rayCount: 1, stickiness: 0.05, kochDepth: 1, kochRings: 1, kochScale: 0.3, kochTwist: -180, loopRadius: 1.5, loopOffset: 0 }
 // the numbers of the L-system: [key in params.lsystem, smallest, largest]
 const lsystemKeys = { lAngle: ['angle', 1, 360], lHeading: ['heading', -360, 360], lDepth: ['depth', 1, MAX_DEPTH] }
 const branchKeys = { angle: 'angle', len: 'len', dist: 'dist', branchThickness: 'thickness' }
@@ -160,6 +163,10 @@ function kochTab({ params }) {
         <div class="pair">
             <button type="button" data-reset>${icon('reset')}${t('reset')}</button></div>
         ${row('kochDepth', params.kochDepth)}
+        ${row('kochRings', params.kochRings)}${row('kochScale', params.kochScale)}${row('kochTwist', params.kochTwist)}
+        <div class="field"><span>${t('kochSpokes')}</span><div class="choice">
+            <button type="button" data-spokes="1" ${pressed(params.kochSpokes)}>${t('loopOn')}</button>
+            <button type="button" data-spokes="0" ${pressed(!params.kochSpokes)}>${t('loopOff')}</button></div></div>
         ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}
         ${toothEditor(params)}`
 }
@@ -288,6 +295,9 @@ export function createPanel(element, state) {
         let stored = Math.max(minimum[key], value)
         if (key === 'stickiness') stored = Math.min(1, stored)
         if (key === 'kochDepth') stored = Math.min(4, Math.round(stored))
+        if (key === 'kochRings') stored = Math.min(6, Math.round(stored))
+        if (key === 'kochScale') stored = Math.min(0.9, stored)
+        if (key === 'kochTwist') stored = Math.min(180, stored)
         if (key === 'rayCount') {
             stored = Math.min(MAX_RAYS, Math.round(stored))
             state.params.rotationStep = rotationStepFor(stored)
@@ -408,6 +418,7 @@ export function createPanel(element, state) {
             params.lsystem = systemOf(lsystems[d.lsystem])
             params.thickness = lsystems[d.lsystem].thickness
         }
+        else if (d.spokes) params.kochSpokes = d.spokes === '1'
         else if (d.loop) params.loopEnabled = d.loop === '1'
         else if (d.loopShape) params.loopShape = d.loopShape
         render()

@@ -16,6 +16,9 @@ const ranges = {
     rotationStep: [5, 360],
     stickiness: [0.05, 1],
     kochDepth: [1, 4],
+    kochRings: [1, 6],
+    kochScale: [0.3, 0.9],
+    kochTwist: [-180, 180],
     loopRadius: [1.5, 100],
     loopOffset: [0, 500],
     seed: [0, 4294967295],
@@ -74,6 +77,8 @@ export function parseModel(text) {
         params[key] = number(source[key], range, params[key])
     params.seed = Math.round(params.seed)
     params.kochDepth = Math.round(params.kochDepth)
+    params.kochRings = Math.round(params.kochRings)
+    params.kochSpokes = source.kochSpokes === true
     params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
