@@ -327,6 +327,7 @@ export function createPanel(element, state) {
         const names = Object.entries(shown).map(([id, [key]]) =>
             `<button type="button" role="tab" data-tab="${id}" ${pressed(state.tab === id)}>${t(key)}</button>`)
         element.classList.toggle('collapsed', state.collapsed)
+        element.dataset.tab = state.tab
         element.innerHTML = `${methodChoice(state.params)}<div class="tabs">${names.join('')}
                 <button type="button" class="collapse" data-collapse aria-label="${t('controls')}" aria-expanded="${!state.collapsed}">${icon(state.collapsed ? 'chevronUp' : 'chevronDown')}</button></div>
             <div class="panel-body">${shown[state.tab][1](state)}</div>`
