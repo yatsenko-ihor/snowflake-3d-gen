@@ -286,10 +286,31 @@ function kochRing(params, k) {
 
 const kochOf = (params) => kochRing(params, 0)
 
+// A shape made of fills only has no line to carry the loop. The neck goes up the
+// vertical axis from just inside the highest edge of a fill to the middle of the
+// lower wall of the ring, so the loop is never left hanging in the air.
+function fillNeck(params, top) {
+    if (!params.loopEnabled) return []
+    const { offset, drop } = loopGeometry(params)
+    const width = lineWidth(params.thickness)
+    // the highest place where the axis crosses the edge of a fill
+    let high = Infinity
+    for (const polygon of snowflakeFills(params))
+        for (let i = 0; i < polygon.length; i++) {
+            const [ax, ay] = polygon[i]
+            const [bx, by] = polygon[(i + 1) % polygon.length]
+            if (ax === bx || (ax > 0) === (bx > 0)) continue
+            high = Math.min(high, ay + ((by - ay) * (0 - ax)) / (bx - ax))
+        }
+    const from = Math.max(0, (Number.isFinite(high) ? -high : top) - Math.max(width, 1.5))
+    const end = top + offset - drop
+    return end > from ? [{ start: from, points: [[0, -from], [0, -end]], width }] : []
+}
+
 // The rings, the spokes that hold them together and the neck to the loop
 function kochStrokes(params) {
     // the filled triangles can stand alone, without the line around them
-    if (kochFilled(params) && params.kochOutline === false) return []
+    if (kochFilled(params) && params.kochOutline === false) return fillNeck(params, kochOf(params).top)
     const { points, top, corner, arrival } = kochOf(params)
     const width = lineWidth(params.thickness)
     const rings = Math.min(MAX_RINGS, Math.max(1, Math.round(params.kochRings ?? 1)))
@@ -433,7 +454,7 @@ export function armCount(params) {
 // Every line of the snowflake as { points, width }. The first arm points up
 // and carries the loop; y grows downwards, as on the screen.
 export function snowflakeStrokes(params) {
-    if (isReiter(params)) return []
+    if (isReiter(params)) return fillNeck(params, reiterOf(params).top)
     if (isKoch(params)) return kochStrokes(params)
     if (isPhoto(params)) return photoStrokes(params)
     if (isLSystem(params)) return lsystemStrokes(params)
