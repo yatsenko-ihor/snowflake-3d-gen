@@ -4,10 +4,11 @@ import {
     MAX_RAYS, removeBranch, setExample, setFormula, setMode, stemDefaults, withShape,
 } from '../core/editor.js'
 import {
-    armCount, branchPoints, formulaError, isCrystal, isGenerated, isKoch, isLSystem, isReiter, lsystemInfo, MIN_WIDTH,
-    snowflakeFills, snowflakeStrokes, toothError, toothPoints,
+    armCount, branchPoints, formulaError, isCrystal, isGenerated, isKoch, isLSystem, isPhoto, isReiter, lsystemInfo, MIN_WIDTH,
+    photoWidth, snowflakeFills, snowflakeStrokes, toothError, toothPoints,
 } from '../core/geometry.js'
 import { lsystem, MAX_DEPTH } from '../core/lsystem.js'
+import { PHOTO_OUTLINES, PHOTO_RANGES, photoSetOf, photoSets } from '../core/photo.js'
 import { GAMMA_UNIT, REITER_RANGES } from '../core/reiter.js'
 import { t } from '../core/i18n.js'
 import { icon } from '../core/icons.js'
@@ -19,6 +20,8 @@ import {
 import { openFormulaHelp } from './formula-help.js'
 import { openInfo } from './info.js'
 import { openLSystemInfo } from './lsystem-info.js'
+import { openPhotoInfo } from './photo-info.js'
+import { pictures } from './photo-pictures.js'
 import { openReiterInfo } from './reiter-info.js'
 
 // [slider min, slider max, step]; branch values are also clamped to `limits`
@@ -43,6 +46,9 @@ const fields = {
     reiterBeta: [...REITER_RANGES.reiterBeta, 0.01],
     reiterGamma: [...REITER_RANGES.reiterGamma, 1],
     reiterGrid: [...REITER_RANGES.reiterGrid, 1],
+    photoTerms: [...PHOTO_RANGES.photoTerms, 1],
+    photoDetail: [...PHOTO_RANGES.photoDetail, 5],
+    photoPattern: [40, 400, 10],
     lAngle: [1, 180, 1],
     lHeading: [-180, 180, 5],
     lDepth: [1, MAX_DEPTH, 1],
@@ -230,6 +236,44 @@ function reiterTab({ params }) {
         ${row('diameter', params.length * 2)}`
 }
 
+// how wide the lines of a scaled pattern really are: thin ones need a thin nozzle
+const photoWidthText = (params) =>
+    t('photoFixedHint').replace('{width}', photoWidth(params).toFixed(2)).replace('{size}', Math.round(params.photoPattern))
+
+// crystals traced from a photograph: the cards, the kind of outline and what to keep for a print
+function photoTab({ params }) {
+    const set = photoSetOf(params.photoCrystal)
+    const chips = Object.keys(photoSets).map((name) =>
+        `<button type="button" data-photo-set="${name}" ${pressed(name === set)}>${t(`phset_${name}`)}</button>`)
+    const cards = photoSets[set].map((name, i) => {
+        // every line of the photograph: the card shows the crystal, not one way to print it
+        const strokes = snowflakeStrokes({ ...params, method: 'photo', photoCrystal: name, photoOutline: 'sharp', photoDetail: 100, photoJoin: false, photoFixed: false, rotationStep: 60, loopEnabled: false, length: 50 })
+        return `<button type="button" data-photo="${name}" ${pressed(params.photoCrystal === name)}>${thumbnail(strokes, '-56 -56 112 112', 1.2)}${t(i ? `ph_small${i}` : 'ph_big')}</button>`
+    })
+    const smooth = params.photoOutline === 'fourier'
+    return `<div class="hint-row">
+            <p class="hint">${t('photoHint')}</p>
+            <button type="button" data-info="photo" title="${t('photoInfoTitle')}" aria-label="${t('photoInfoTitle')}">${icon('info')}</button>
+        </div>
+        <div class="choice sets">${chips.join('')}</div>
+        <div class="cards">${cards.join('')}</div>
+        <div class="field"><span>${t('photoOutline')}</span><div class="choice">${PHOTO_OUTLINES.map((kind) =>
+            `<button type="button" data-photo-outline="${kind}" ${pressed((params.photoOutline ?? 'sharp') === kind)}>${t(`photoOutline_${kind}`)}</button>`).join('')}</div></div>
+        ${smooth ? `${row('photoTerms', params.photoTerms)}<p class="hint">${t('photoFourierHint')}</p>` : ''}
+        ${row('photoDetail', params.photoDetail)}
+        <div class="field"><span>${t('photoJoin')}</span><div class="choice">
+            <button type="button" data-photo-join="1" ${pressed(params.photoJoin !== false)}>${t('loopOn')}</button>
+            <button type="button" data-photo-join="0" ${pressed(params.photoJoin === false)}>${t('loopOff')}</button></div></div>
+        <p class="hint">${t(params.photoJoin === false ? 'photoLooseHint' : 'photoJoinHint')}</p>
+        <div class="field"><span>${t('photoFixed')}</span><div class="choice">
+            <button type="button" data-photo-fixed="1" ${pressed(params.photoFixed === true)}>${t('loopOn')}</button>
+            <button type="button" data-photo-fixed="0" ${pressed(params.photoFixed !== true)}>${t('loopOff')}</button></div></div>
+        ${params.photoFixed ? `${row('photoPattern', params.photoPattern)}
+        <p class="hint" data-photo-width>${photoWidthText(params)}</p>` : `<p class="hint">${t('photoFixedOffHint')}</p>`}
+        ${row('rayCount', armCount(params))}
+        ${row('diameter', params.length * 2)}${row('thickness', params.thickness)}`
+}
+
 // the texts of the L-system, as the editor shows them
 function lsystemMessages(params) {
     const info = lsystemInfo(params)
@@ -280,7 +324,7 @@ function detailsTab({ params }) {
         ${formulaEditor(params, params.stem, stemExamples)}`
     return `<h3>${t('arm')}</h3>
         ${row('diameter', params.length * 2)}${isReiter(params) ? '' : row('thickness', params.thickness)}
-        ${generated ? '' : row('stemThickness', params.stemThickness)}${generated && !isCrystal(params) && !isReiter(params) ? '' : row('rayCount', armCount(params))}
+        ${generated ? '' : row('stemThickness', params.stemThickness)}${generated && !isCrystal(params) && !isReiter(params) && !isPhoto(params) ? '' : row('rayCount', armCount(params))}
         <div class="field"><span>${t('color')}</span><div><input type="color" data-color value="${params.color}" aria-label="${t('color')}"></div></div>
         ${stem}
         <h3>${t('loop')}</h3>
@@ -300,11 +344,12 @@ const crystalTabs = { shape: ['crystal', crystalTab], details: tabs.details }
 const kochTabs = { shape: ['kochTab', kochTab], details: tabs.details }
 const reiterTabs = { shape: ['reiterTab', reiterTab], details: tabs.details }
 const lsystemTabs = { shape: ['lsystem', lsystemTab], details: tabs.details }
+const photoTabs = { shape: ['photoTab', photoTab], details: tabs.details }
 const tabsOf = (params) =>
-    isReiter(params) ? reiterTabs : isLSystem(params) ? lsystemTabs : isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs
+    isPhoto(params) ? photoTabs : isReiter(params) ? reiterTabs : isLSystem(params) ? lsystemTabs : isKoch(params) ? kochTabs : isCrystal(params) ? crystalTabs : tabs
 
 function methodChoice(params) {
-    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch'], ['lsystem', 'lsystem'], ['reiter', 'reiter']].map(
+    const options = [['branches', 'rays'], ['dla', 'crystal'], ['koch', 'koch'], ['lsystem', 'lsystem'], ['reiter', 'reiter'], ['photo', 'photo']].map(
         ([method, key]) => `<button type="button" data-method="${method}" ${pressed(params.method === method)}>${t(key)}</button>`)
     return `<div class="choice method">${options.join('')}</div>`
 }
@@ -358,6 +403,8 @@ export function createPanel(element, state) {
             stored = clamp(value, REITER_RANGES[key])
             if (key === 'reiterGrid' || key === 'reiterGamma') stored = Math.round(stored)
         }
+        if (PHOTO_RANGES[key]) stored = Math.round(clamp(value, PHOTO_RANGES[key]))
+        if (key === 'photoPattern') stored = Math.min(2000, Math.max(20, Math.round(stored)))
         if (key === 'stickiness') stored = Math.min(1, stored)
         if (key === 'kochDepth') stored = Math.min(4, Math.round(stored))
         if (key === 'kochRings') stored = Math.min(6, Math.round(stored))
@@ -461,6 +508,13 @@ export function createPanel(element, state) {
             })
             return
         }
+        if (d.info === 'photo') {
+            openPhotoInfo(pictures, (name) => {
+                params.photoCrystal = photoSets[name][0]
+                render()
+            }, photoSetOf(params.photoCrystal))
+            return
+        }
         if (d.info) {
             openInfo(d.info)
             return
@@ -503,6 +557,18 @@ export function createPanel(element, state) {
             params.lsystem = systemOf(lsystems[d.lsystem])
             params.thickness = lsystems[d.lsystem].thickness
         }
+        else if (d.photoSet) {
+            params.photoCrystal = photoSets[d.photoSet][0]
+            params.thickness = MIN_WIDTH
+        }
+        else if (d.photo) {
+            params.photoCrystal = d.photo
+            // thin lines keep more of the ridges apart
+            params.thickness = MIN_WIDTH
+        }
+        else if (d.photoOutline) params.photoOutline = d.photoOutline
+        else if (d.photoJoin) params.photoJoin = d.photoJoin === '1'
+        else if (d.photoFixed) params.photoFixed = d.photoFixed === '1'
         else if (d.rule) params.reiterRule = d.rule
         else if (d.reiter) {
             const own = reiters[d.reiter]

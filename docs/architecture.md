@@ -46,6 +46,8 @@ params ──► core/geometry.js ──► strokes [{ points, width }] + loopRi
 | `src/core/dla.js` | метод DLA: кристал як дерево коротких ліній; `params.method = 'dla'`, той самий `seed` дає той самий кристал |
 | `src/core/koch.js` | метод «Фрактал»: замкнена лінія сніжинки Коха; `params.method = 'koch'`, `params.kochDepth` 1–4 |
 | `src/core/reiter.js` | метод «Лід»: клітинний автомат Рейтера на шестикутній сітці, контури з клітин; `params.method = 'reiter'`, `reiterAlpha/Beta/Gamma/Grid` |
+| `src/core/photo.js`, `photo-data.js` | метод «Справжні сніжинки»: 63 кристали в 9 наборах, обведені з фотографій (клин 30°: кільця контуру й отворів, ряд Фур'є, грані); відбір граней і перемички для друку одним шматком; `params.method = 'photo'`, `photoCrystal/Outline/Terms/Detail/Join/Fixed/Pattern` |
+| `src/ui/photo-info.js`, `photo-pictures.js`, `src/assets/photos/` | вікно «i» методу: пояснення та слайдер фотографій; самі фото (JPEG 400 px), вбудовані в код через `?inline` |
 | `src/core/holes.js` | `holesOf(polygon)`: отвір вушка (`.hole`) або отвори заповненої фігури (`.holes`) |
 | `src/core/lsystem.js` | метод L-система: розбір правил, переписування з обмеженнями, «черепашка»; `params.method = 'lsystem'`, `params.lsystem` |
 | `src/ui/info.js` | вікно «i» з поясненням і посиланням на Вікіпедію: тексти й посилання з `i18n.js` за ключами `<назва>Info1…`, `<назва>Wiki`, `<назва>WikiUrl` |

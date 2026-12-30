@@ -114,7 +114,7 @@ export const presets = {
 export function makeParams(name = 'classic') {
     const preset = presets[name]
     return {
-        method: 'branches', // or 'dla': a random crystal, 'koch': the Koch snowflake, 'lsystem', 'reiter'
+        method: 'branches', // or 'dla': a random crystal, 'koch': the Koch snowflake, 'lsystem', 'reiter', 'photo'
         seed: 1, // which crystal
         stickiness: 1, // 0.05..1: the higher, the more airy the crystal
         kochDepth: 3, // 1..4: how many times the sides of the Koch snowflake grow bumps
@@ -135,6 +135,13 @@ export function makeParams(name = 'classic') {
         kochOutline: true, // the line of the snowflake; with a fill it can be left out
         kochSpokes: false, // three lines through the centre that hold the rings together
         lsystem: systemOf(lsystems.koch), // axiom, rules, angle, heading, depth
+        photoCrystal: 'big', // which traced crystal: a key of photo-data.js
+        photoOutline: 'sharp', // or 'fourier': the outline as a series of harmonics
+        photoTerms: 40, // 3..40: harmonics of the series
+        photoDetail: 100, // 10..100: how many of the ridges inside are drawn, percent
+        photoJoin: true, // keep only what prints as one piece, with bridges over the gaps
+        photoFixed: false, // work the pattern out for the diameter photoPattern, then scale it to the real one
+        photoPattern: 300, // mm
         length: 50, // arm, mm: half of the diameter
         height: 3, // printed height, mm
         thickness: preset.thickness,
