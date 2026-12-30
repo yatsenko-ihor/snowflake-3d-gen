@@ -21,3 +21,7 @@ test('the first tab icon of the page is the one of the first theme', () => {
         assert.equal(normal(readFileSync(file, 'utf8')), normal(faviconSvg(themes.winter.favicon)))
     })
 })
+
+test('the tab icon has its own size, or the browser stretches it to the box it is shown in', () => {
+    for (const { favicon } of Object.values(themes)) assert.match(faviconSvg(favicon), /<svg [^>]*width="32" height="32"/)
+})
