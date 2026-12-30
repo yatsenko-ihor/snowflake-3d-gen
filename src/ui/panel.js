@@ -248,7 +248,7 @@ function photoTab({ params }) {
     const cards = photoSets[set].map((name, i) => {
         // every line of the photograph: the card shows the crystal, not one way to print it
         const strokes = snowflakeStrokes({ ...params, method: 'photo', photoCrystal: name, photoOutline: 'sharp', photoDetail: 100, photoJoin: false, photoFixed: false, rotationStep: 60, loopEnabled: false, length: 50 })
-        return `<button type="button" data-photo="${name}" ${pressed(params.photoCrystal === name)}>${thumbnail(strokes, '-56 -56 112 112', 1.2)}${t(i ? `ph_small${i}` : 'ph_big')}</button>`
+        return `<button type="button" data-photo="${name}" ${pressed(params.photoCrystal === name)}>${thumbnail(strokes, '-56 -56 112 112', 1.2)}${t(`ph_n${i + 1}`)}</button>`
     })
     const smooth = params.photoOutline === 'fourier'
     return `<div class="hint-row">
