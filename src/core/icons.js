@@ -12,6 +12,8 @@ const paths = {
     down: 'M12 5v14M6 13l6 6 6-6',
     chevronUp: 'M6 15l6-6 6 6',
     chevronDown: 'M6 9l6 6 6-6',
+    chevronLeft: 'M15 6l-6 6 6 6',
+    chevronRight: 'M9 6l6 6-6 6',
     fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
     rotate: 'M20 12a8 8 0 11-3-6.2M20 3v4h-4',
     download: 'M12 3v12M7 10l5 5 5-5M4 20h16',

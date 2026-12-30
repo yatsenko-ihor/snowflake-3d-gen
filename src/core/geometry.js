@@ -4,6 +4,7 @@ import { crystal } from './dla.js'
 import { GAMMA_UNIT, reiter } from './reiter.js'
 import { corners, FILL_SHIFT, inscribed, koch, kochTriangles, levelsOf, MAX_FILL_LEVELS, MAX_FILLS, MAX_RINGS } from './koch.js'
 import { lsystem } from './lsystem.js'
+import { photo } from './photo.js'
 import { lsystems } from './presets.js'
 import { compileExpression } from './expression.js'
 import { loopGeometry, loopOutline } from './loop.js'
@@ -148,7 +149,10 @@ export const isKoch = (params) => params.method === 'koch'
 export const isLSystem = (params) => params.method === 'lsystem'
 // the snow crystal of the cellular automaton: made of filled shapes, not of lines
 export const isReiter = (params) => params.method === 'reiter'
-export const isGenerated = (params) => isCrystal(params) || isKoch(params) || isLSystem(params) || isReiter(params)
+// a crystal traced from a photograph: an outline and the ridges inside it
+export const isPhoto = (params) => params.method === 'photo'
+export const isGenerated = (params) =>
+    isCrystal(params) || isKoch(params) || isLSystem(params) || isReiter(params) || isPhoto(params)
 
 export const reiterOf = (params) =>
     reiter({
@@ -312,6 +316,50 @@ function kochStrokes(params) {
     return strokes
 }
 
+// With a fixed pattern the crystal is worked out for the diameter `photoPattern` and
+// then shrunk or stretched to the real one, lines and all: a small ornament keeps
+// the ridges of a big one, with lines thinner than the printable minimum.
+export const photoScale = (params) =>
+    params.photoFixed && params.photoPattern > 0 ? (params.length * 2) / params.photoPattern : 1
+
+// the width of the lines of the traced crystal as they are drawn and printed, mm
+export const photoWidth = (params) => lineWidth(params.thickness) * photoScale(params)
+
+export function photoOf(params) {
+    const k = photoScale(params)
+    const { outline, lines, top, bridges } = photo({
+        crystal: params.photoCrystal, radius: params.length / k, rays: armCount(params), outline: params.photoOutline,
+        terms: params.photoTerms, detail: params.photoDetail, join: params.photoJoin !== false, width: lineWidth(params.thickness),
+    })
+    if (k === 1) return { outline, lines, top, bridges }
+    const sized = (points) => points.map(([x, y]) => [x * k, y * k])
+    return { outline: outline.map(sized), lines: lines.map(sized), top: top * k, bridges }
+}
+
+// The outline, the ridges inside it and the neck to the loop
+function photoStrokes(params) {
+    const { outline, lines, top } = photoOf(params)
+    const width = photoWidth(params)
+    // the rim of the crystal and of its holes
+    const strokes = outline.map((points) => ({ start: 0, points, width }))
+    // a ridge grows from its end that is nearer to the centre
+    for (const points of lines) {
+        const from = points.map(([x, y]) => Math.hypot(x, y))
+        strokes.push({ start: Math.min(...from), points: from[0] <= from[1] ? points : [points[1], points[0]], width })
+    }
+    if (params.loopEnabled) {
+        const { offset, drop } = loopGeometry(params)
+        // The neck joins the loop to the crystal: it starts inside the outline and ends
+        // in the middle of the lower wall of the ring, never in its hole. It carries the
+        // ornament, so it is never thinner than the printable minimum.
+        const neck = lineWidth(params.thickness)
+        const from = Math.max(0, top - Math.max(neck, 1.5))
+        const end = top + offset - drop
+        if (end > from) strokes.push({ start: from, points: [[0, -from], [0, -end]], width: neck })
+    }
+    return strokes
+}
+
 function crystalOf(params) {
     const width = lineWidth(params.thickness)
     // a big crystal needs longer links, or it takes too many particles
@@ -357,6 +405,7 @@ function generatedTop(params) {
     if (isKoch(params)) return kochOf(params).top
     if (isLSystem(params)) return lsystemOf(params).top
     if (isReiter(params)) return reiterOf(params).top
+    if (isPhoto(params)) return photoOf(params).top
     const { lines } = crystalOf(params)
     let top = 0
     for (let arm = 0; arm < armCount(params); arm++) {
@@ -371,7 +420,7 @@ function generatedTop(params) {
 export function armReach(params) {
     if (isKoch(params)) return Math.max(params.length, kochOf(params).reach)
     if (isLSystem(params)) return Math.max(params.length, lsystemOf(params).reach)
-    if (isReiter(params)) return params.length
+    if (isReiter(params) || isPhoto(params)) return params.length
     if (isCrystal(params)) return Math.max(params.length, crystalOf(params).reach)
     return Math.max(params.length, ...stemPoints(params).map(([x, y]) => Math.hypot(x, y)))
 }
@@ -386,6 +435,7 @@ export function armCount(params) {
 export function snowflakeStrokes(params) {
     if (isReiter(params)) return []
     if (isKoch(params)) return kochStrokes(params)
+    if (isPhoto(params)) return photoStrokes(params)
     if (isLSystem(params)) return lsystemStrokes(params)
     if (isCrystal(params)) return crystalStrokes(params)
     const step = (params.rotationStep * Math.PI) / 180

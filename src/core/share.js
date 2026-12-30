@@ -3,6 +3,7 @@
 import { limits, MAX_BRANCHES } from './editor.js'
 import { loopShapes } from './loop.js'
 import { MAX_DEPTH, MAX_RULES, MAX_TEXT } from './lsystem.js'
+import { PHOTO_OUTLINES, PHOTO_RANGES, photoCrystals } from './photo.js'
 import { makeBranch, makeParams } from './presets.js'
 import { REITER_RULES } from './reiter.js'
 
@@ -26,6 +27,8 @@ const ranges = {
     reiterBeta: [0.2, 0.95],
     reiterGamma: [0, 100],
     reiterGrid: [12, 60],
+    ...PHOTO_RANGES,
+    photoPattern: [20, 2000],
     loopRadius: [1.5, 100],
     loopOffset: [0, 500],
     seed: [0, 4294967295],
@@ -87,13 +90,19 @@ export function parseModel(text) {
     params.kochRings = Math.round(params.kochRings)
     params.kochFillDepth = Math.round(params.kochFillDepth)
     params.reiterGrid = Math.round(params.reiterGrid)
+    params.photoTerms = Math.round(params.photoTerms)
+    params.photoDetail = Math.round(params.photoDetail)
+    params.photoCrystal = oneOf(source.photoCrystal, photoCrystals, photoCrystals[0])
+    params.photoOutline = oneOf(source.photoOutline, PHOTO_OUTLINES, 'sharp')
+    params.photoJoin = source.photoJoin !== false
+    params.photoFixed = source.photoFixed === true
     params.kochSpokes = source.kochSpokes === true
     params.kochFill = source.kochFill === true
     params.kochOutline = source.kochOutline !== false
     params.kochFillKind = oneOf(source.kochFillKind, ['triangles', 'solid'], 'triangles')
     params.kochInvert = source.kochInvert === true
     params.reiterRule = oneOf(source.reiterRule, REITER_RULES, 'water')
-    params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem', 'reiter'], 'branches')
+    params.method = oneOf(source.method, ['branches', 'dla', 'koch', 'lsystem', 'reiter', 'photo'], 'branches')
     params.loopEnabled = source.loopEnabled !== false
     params.loopShape = oneOf(source.loopShape, loopShapes, 'circle')
     if (/^#[0-9a-f]{6}$/i.test(source.color)) params.color = source.color

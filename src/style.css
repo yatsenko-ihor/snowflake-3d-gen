@@ -491,6 +491,64 @@ h1 .icon {
     overflow-wrap: anywhere;
 }
 
+/* the photographs of the "Real snowflakes" popup: a native slider, one photo a screen */
+.photo-slider {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    border-radius: 10px;
+}
+
+.photo-slider figure {
+    flex: 0 0 100%;
+    min-width: 0;
+    margin: 0;
+    scroll-snap-align: center;
+    text-align: center;
+}
+
+.photo-slider img {
+    display: block;
+    width: 100%;
+    max-height: min(56dvh, 520px);
+    object-fit: contain;
+    background: #000;
+    border-radius: 10px;
+}
+
+.photo-slider figcaption {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.photo-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.photo-nav [data-slide-step] {
+    flex: none;
+    padding: 8px;
+    border-radius: 50%;
+}
+
+.photo-nav [data-use] {
+    flex: 1;
+}
+
+/* the sets of the traced crystals: nine short names, three in a row */
+.panel .choice.sets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+
 /* the accent of the christmas theme is too dark for text */
 body[data-theme='christmas'] .formula-help code,
 body[data-theme='christmas'] .formula-help a {
