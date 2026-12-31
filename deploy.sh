@@ -5,6 +5,9 @@
 # Only PAGES_DIR is replaced; the rest of the site is left alone.
 set -eo pipefail
 
+# git must not open a pager (less) and wait for a key in a terminal
+export GIT_PAGER=cat
+
 PAGES_REPO="${PAGES_REPO:-git@github.com:yatsenko-ihor/yatsenko-ihor.github.io.git}"
 PAGES_DIR="${PAGES_DIR:-snowflake-3d-gen}"
 PAGES_URL="https://yatsenko-ihor.github.io/$PAGES_DIR/"
